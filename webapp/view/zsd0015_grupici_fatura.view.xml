@@ -1,0 +1,6 @@
+<mvc:View controllerName="com.demiroren.golive.zsd0015grupicifatura.controller.zsd0015_grupici_fatura"
+    xmlns:mvc="sap.ui.core.mvc"
+    xmlns="sap.m">
+    <Page id="page" title="{i18n>title}">
+    </Page>
+</mvc:View>
