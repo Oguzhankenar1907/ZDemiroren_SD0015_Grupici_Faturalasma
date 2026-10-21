@@ -1,0 +1,99 @@
+<core:FragmentDefinition
+    xmlns="sap.m"
+    xmlns:u="sap.ui.unified"
+    xmlns:core="sap.ui.core">
+    <Dialog
+        id="uploadDialog"
+        title="Excel'den Veri Yükle"
+        contentWidth="850px"
+        contentHeight="550px"
+        resizable="true"
+        draggable="true">
+        <content>
+            <VBox class="sapUiSmallMargin">
+                <HBox alignItems="Center" justifyContent="SpaceBetween" class="sapUiSmallMarginBottom">
+                    <u:FileUploader
+                        id="fileUploader"
+                        name="excelUploader"
+                        uploadUrl=""
+                        tooltip="Lütfen .xlsx uzantılı dosya seçiniz"
+                        fileType="xlsx"
+                        mimeType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+                        change=".onFileChange"
+                        buttonText="Dosya Seç (.xlsx)"
+                        width="350px"
+                        placeholder="Excel dosyanızı seçin..."/>
+                    <Button
+                        text="Şablon Dosyayı İndir"
+                        icon="sap-icon://excel-attachment"
+                        press=".onDownloadTemplate"
+                        type="Ghost"/>
+                </HBox>
+
+                <MessageStrip
+                    id="uploadMsgStrip"
+                    text="Yüklenecek dosya formatı spekte belirtilen standart sütunları içermelidir. Dosya seçildiğinde önizleme aşağıda listelenecektir."
+                    type="Information"
+                    showIcon="true"
+                    class="sapUiSmallMarginBottom"/>
+
+                <Table
+                    id="previewTable"
+                    items="{uploadModel>/previewRows}"
+                    noDataText="Henüz dosya seçilmedi"
+                    growing="true"
+                    growingThreshold="10">
+                    <headerToolbar>
+                        <OverflowToolbar>
+                            <Title text="Önizleme ({uploadModel>/totalRows} Satır)"/>
+                            <ToolbarSpacer/>
+                            <ObjectStatus
+                                text="{= ${uploadModel>/valid} ? 'Format Geçerli' : 'Bekleniyor' }"
+                                state="{= ${uploadModel>/valid} ? 'Success' : 'None' }"/>
+                        </OverflowToolbar>
+                    </headerToolbar>
+                    <columns>
+                        <Column width="5rem"><Text text="Sıra No"/></Column>
+                        <Column width="6rem"><Text text="Kaynak Şirket"/></Column>
+                        <Column width="6rem"><Text text="Hedef Şirket"/></Column>
+                        <Column width="6rem"><Text text="Kayıt Tarihi"/></Column>
+                        <Column width="9rem"><Text text="Malzeme"/></Column>
+                        <Column width="6rem" hAlign="End"><Text text="Miktar"/></Column>
+                        <Column width="6rem" hAlign="End"><Text text="Tutar"/></Column>
+                        <Column width="4rem"><Text text="P.B."/></Column>
+                        <Column width="7rem"><Text text="Masraf Yeri"/></Column>
+                    </columns>
+                    <items>
+                        <ColumnListItem>
+                            <cells>
+                                <Text text="{uploadModel>SiraNo}"/>
+                                <Text text="{uploadModel>KaynakSirket}"/>
+                                <Text text="{uploadModel>HedefSirket}"/>
+                                <Text text="{uploadModel>KayitTarihi}"/>
+                                <Text text="{uploadModel>Malzeme}"/>
+                                <Text text="{uploadModel>Miktar}"/>
+                                <Text text="{uploadModel>Tutar}"/>
+                                <Text text="{uploadModel>ParaBirimi}"/>
+                                <Text text="{uploadModel>SatinalmaMasrafYeri}"/>
+                            </cells>
+                        </ColumnListItem>
+                    </items>
+                </Table>
+            </VBox>
+        </content>
+        <beginButton>
+            <Button
+                id="btnSaveExcel"
+                text="Veritabanına Aktar ({uploadModel>/totalRows})"
+                type="Emphasized"
+                icon="sap-icon://upload-to-cloud"
+                enabled="{uploadModel>/canSave}"
+                press=".onSaveExcelData"/>
+        </beginButton>
+        <endButton>
+            <Button
+                text="Kapat"
+                press=".onCloseUploadDialog"/>
+        </endButton>
+    </Dialog>
+</core:FragmentDefinition>

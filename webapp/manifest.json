@@ -78,6 +78,11 @@
         {
           "uri": "css/style.css"
         }
+      ],
+      "js": [
+        {
+          "uri": "lib/xlsx.full.min.js"
+        }
       ]
     },
     "routing": {
