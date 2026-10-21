@@ -1,1 +1,1 @@
-# SD0015_Grupici_Faturalasma
+# SD0015_Grupici_Faturalasma.
