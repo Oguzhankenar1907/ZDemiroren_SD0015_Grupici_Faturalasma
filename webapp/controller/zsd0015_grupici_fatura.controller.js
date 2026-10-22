@@ -4,11 +4,12 @@ sap.ui.define([
     "sap/ui/model/json/JSONModel",
     "sap/ui/model/Filter",
     "sap/ui/model/FilterOperator",
+    "sap/ui/model/Sorter",
     "sap/m/MessageBox",
     "sap/m/MessageToast",
     "sap/ui/core/BusyIndicator",
     "sap/ui/core/Fragment"
-], (Controller, JSONModel, Filter, FilterOperator, MessageBox, MessageToast, BusyIndicator, Fragment) => {
+], (Controller, JSONModel, Filter, FilterOperator, Sorter, MessageBox, MessageToast, BusyIndicator, Fragment) => {
     "use strict";
 
     const ACTION_NAMESPACE = "com.sap.gateway.srvd.zui_sd0015_log_o4.v0001.";
@@ -34,7 +35,7 @@ sap.ui.define([
             const iTotalItems = oEvent.getParameter("total");
             const oTableTitle = this.byId("tableTitle");
             if (oTableTitle) {
-                oTableTitle.setText(`Grupiçi Faturalaşma Kayıtları (${iTotalItems || 0})`);
+                oTableTitle.setText(`Kayıtlar (${iTotalItems || 0})`);
             }
         },
 
@@ -141,6 +142,49 @@ sap.ui.define([
                 return;
             }
 
+            // --- İş Kuralları ve Mükerrer Gönderim Kontrolleri ---
+            if (sActionName === "createSalesOrder") {
+                const aAlreadyDone = aSelectedContexts.filter(ctx => !!ctx.getProperty("SatisBelgesi"));
+                if (aAlreadyDone.length > 0) {
+                    const sNumbers = aAlreadyDone.map(c => `Sıra No ${c.getProperty("SiraNo")} (Sipariş: ${c.getProperty("SatisBelgesi")})`).join(", ");
+                    MessageBox.warning(`Seçilen kayıtlar arasında Satış Siparişi zaten oluşturulmuş olanlar var:\n\n${sNumbers}\n\nTekrar sipariş oluşturulamaz.`);
+                    return;
+                }
+            } else if (sActionName === "createBillingDoc") {
+                const aNoSo = aSelectedContexts.filter(ctx => !ctx.getProperty("SatisBelgesi"));
+                if (aNoSo.length > 0) {
+                    const sNumbers = aNoSo.map(c => `Sıra No ${c.getProperty("SiraNo")}`).join(", ");
+                    MessageBox.warning(`Fatura oluşturabilmek için önce Satış Siparişi yaratılmalıdır:\n\n${sNumbers}`);
+                    return;
+                }
+                const aAlreadyBilled = aSelectedContexts.filter(ctx => !!ctx.getProperty("SatisFaturasi"));
+                if (aAlreadyBilled.length > 0) {
+                    const sNumbers = aAlreadyBilled.map(c => `Sıra No ${c.getProperty("SiraNo")} (Fatura: ${c.getProperty("SatisFaturasi")})`).join(", ");
+                    MessageBox.warning(`Seçilen kayıtlar arasında Satış Faturası zaten kesilmiş olanlar var:\n\n${sNumbers}`);
+                    return;
+                }
+            } else if (sActionName === "createPurchaseOrder") {
+                const aAlreadyDone = aSelectedContexts.filter(ctx => !!ctx.getProperty("SatinalmaBelgesi"));
+                if (aAlreadyDone.length > 0) {
+                    const sNumbers = aAlreadyDone.map(c => `Sıra No ${c.getProperty("SiraNo")} (SAS: ${c.getProperty("SatinalmaBelgesi")})`).join(", ");
+                    MessageBox.warning(`Seçilen kayıtlar arasında Satınalma Siparişi (SAS) zaten oluşturulmuş olanlar var:\n\n${sNumbers}\n\nTekrar SAS oluşturulamaz.`);
+                    return;
+                }
+            } else if (sActionName === "createSupplierInvoice") {
+                const aNoPo = aSelectedContexts.filter(ctx => !ctx.getProperty("SatinalmaBelgesi"));
+                if (aNoPo.length > 0) {
+                    const sNumbers = aNoPo.map(c => `Sıra No ${c.getProperty("SiraNo")}`).join(", ");
+                    MessageBox.warning(`Satınalma faturası kesebilmek için önce SAS yaratılmalıdır:\n\n${sNumbers}`);
+                    return;
+                }
+                const aAlreadyBilled = aSelectedContexts.filter(ctx => !!ctx.getProperty("SatinalmaFaturasi"));
+                if (aAlreadyBilled.length > 0) {
+                    const sNumbers = aAlreadyBilled.map(c => `Sıra No ${c.getProperty("SiraNo")} (Fatura: ${c.getProperty("SatinalmaFaturasi")})`).join(", ");
+                    MessageBox.warning(`Seçilen kayıtlar arasında Satınalma Faturası zaten kesilmiş olanlar var:\n\n${sNumbers}`);
+                    return;
+                }
+            }
+
             MessageBox.confirm(`Seçilen ${aSelectedContexts.length} adet kayıt için '${sTitle}' işlemi çalıştırılacaktır. Onaylıyor musunuz?`, {
                 title: sTitle,
                 actions: [MessageBox.Action.YES, MessageBox.Action.NO],
@@ -183,6 +227,82 @@ sap.ui.define([
                     }
                 }
             });
+        },
+
+        /* =========================================================== */
+        /* Rapor Dışa Aktarma (Excel Export)                           */
+        /* =========================================================== */
+
+        onExportToExcel() {
+            if (typeof XLSX === "undefined") {
+                MessageBox.error("Excel kütüphanesi yüklenemedi.");
+                return;
+            }
+
+            const oTable = this.byId("logTable");
+            const aItems = oTable.getItems();
+
+            if (!aItems || aItems.length === 0) {
+                MessageBox.warning("Dışa aktarılacak kayıt bulunamadı.");
+                return;
+            }
+
+            const aHeaders = [
+                "Sıra No", "Kaynak Şirket", "Kaynak ÜY", "Satınalma Grubu",
+                "Hedef Şirket", "Hedef ÜY", "Satış Org", "Dağıtım Kanalı",
+                "Satış Belge Türü", "Kayıt Tarihi", "Malzeme", "Miktar",
+                "Ölçü Birimi", "Satınalma Masraf Yeri", "Satış Kâr Merkezi",
+                "Defterikebir Hesabı", "Tutar", "Para Birimi", "PYP",
+                "Satış Belgesi", "Satış Faturası", "Satış Muhasebe Belgesi",
+                "SD Durumu", "SD Mesajı",
+                "Satınalma Belgesi", "Satınalma Faturası", "MM Durumu", "MM Mesajı"
+            ];
+
+            const aExportRows = [aHeaders];
+
+            for (const item of aItems) {
+                const ctx = item.getBindingContext();
+                if (!ctx) continue;
+
+                aExportRows.push([
+                    ctx.getProperty("SiraNo") || "",
+                    ctx.getProperty("KaynakSirket") || "",
+                    ctx.getProperty("KaynakUy") || "",
+                    ctx.getProperty("SatinalmaGrubu") || "",
+                    ctx.getProperty("HedefSirket") || "",
+                    ctx.getProperty("HedefUy") || "",
+                    ctx.getProperty("SatisOrg") || "",
+                    ctx.getProperty("DagitimKanali") || "",
+                    ctx.getProperty("SatisBelgeTuru") || "",
+                    ctx.getProperty("KayitTarihi") || "",
+                    ctx.getProperty("Malzeme") || "",
+                    ctx.getProperty("Miktar") || "",
+                    ctx.getProperty("OlcuBirimi") || "",
+                    ctx.getProperty("SatinalmaMasrafYeri") || "",
+                    ctx.getProperty("SatisKarMerkezi") || "",
+                    ctx.getProperty("DefterikebirHesabi") || "",
+                    ctx.getProperty("Tutar") || "",
+                    ctx.getProperty("ParaBirimi") || "",
+                    ctx.getProperty("Pyp") || "",
+                    ctx.getProperty("SatisBelgesi") || "",
+                    ctx.getProperty("SatisFaturasi") || "",
+                    ctx.getProperty("SatisMuhasebeBelgesi") || "",
+                    ctx.getProperty("SdStatus") || "",
+                    ctx.getProperty("SdMessage") || "",
+                    ctx.getProperty("SatinalmaBelgesi") || "",
+                    ctx.getProperty("SatinalmaFaturasi") || "",
+                    ctx.getProperty("MmStatus") || "",
+                    ctx.getProperty("MmMessage") || ""
+                ]);
+            }
+
+            const ws = XLSX.utils.aoa_to_sheet(aExportRows);
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, "Rapor");
+
+            const sDate = this._formatDate(new Date());
+            XLSX.writeFile(wb, `SD0015_Grupici_Faturalasma_Rapor_${sDate}.xlsx`);
+            MessageToast.show("Rapor Excel olarak başarıyla indirildi.");
         },
 
         onDeleteSelected() {
@@ -257,6 +377,43 @@ sap.ui.define([
             }
         },
 
+        async _getMaxSiraNo() {
+            let iMax = 0;
+            const oTable = this.byId("logTable");
+            if (oTable) {
+                const oBinding = oTable.getBinding("items");
+                if (oBinding) {
+                    const aContexts = oBinding.getCurrentContexts ? oBinding.getCurrentContexts() : oBinding.getContexts();
+                    if (aContexts) {
+                        aContexts.forEach(ctx => {
+                            const val = parseInt(ctx.getProperty("SiraNo"), 10);
+                            if (!isNaN(val) && val > iMax) {
+                                iMax = val;
+                            }
+                        });
+                    }
+                }
+            }
+
+            try {
+                const oModel = this.getView().getModel();
+                const oListBinding = oModel.bindList("/LogReport");
+                const aBackendCtx = await oListBinding.requestContexts(0, 100);
+                if (aBackendCtx) {
+                    aBackendCtx.forEach(ctx => {
+                        const val = parseInt(ctx.getProperty("SiraNo"), 10);
+                        if (!isNaN(val) && val > iMax) {
+                            iMax = val;
+                        }
+                    });
+                }
+            } catch (e) {
+                // Ignore backend fetch error, fallback to table contexts
+            }
+
+            return iMax;
+        },
+
         onFileChange(oEvent) {
             const oFile = oEvent.getParameter("files") && oEvent.getParameter("files")[0];
             if (!oFile) {
@@ -271,7 +428,7 @@ sap.ui.define([
             const oReader = new FileReader();
             BusyIndicator.show(0);
 
-            oReader.onload = (e) => {
+            oReader.onload = async (e) => {
                 try {
                     const data = new Uint8Array(e.target.result);
                     const workbook = XLSX.read(data, { type: "array" });
@@ -291,13 +448,17 @@ sap.ui.define([
                     const aHeaders = aRawData[0].map(h => String(h || "").trim().toUpperCase());
                     const aParsedRows = [];
 
+                    // Mevcut en büyük Sıra No'yu bulup üstüne ekleyelim
+                    let iCurrentMax = await this._getMaxSiraNo();
+
                     for (let i = 1; i < aRawData.length; i++) {
                         const aRow = aRawData[i];
                         if (!aRow || aRow.length === 0 || aRow.every(cell => cell === null || cell === undefined || cell === "")) {
                             continue; // Boş satırı atla
                         }
 
-                        const oRowData = this._mapExcelRowToEntity(aHeaders, aRow, i);
+                        iCurrentMax++;
+                        const oRowData = this._mapExcelRowToEntity(aHeaders, aRow, iCurrentMax);
                         aParsedRows.push(oRowData);
                     }
 
@@ -329,10 +490,8 @@ sap.ui.define([
                 return "";
             };
 
-            let sSiraNo = getVal(["SIRA_NO", "SIRA NO", "SIRA"]);
-            if (!sSiraNo) {
-                sSiraNo = String(iIndex);
-            }
+            // Sıra No kullanıcı tarafından girilmez, sistem tarafından 1'den başlayarak otomatik artırılır
+            const sSiraNo = String(iIndex);
 
             let sKayitTarihi = getVal(["KAYIT_TARIHI", "KAYIT TARIHI", "TARIH"]);
             if (sKayitTarihi) {
@@ -366,7 +525,7 @@ sap.ui.define([
                 KayitTarihi: sKayitTarihi,
                 Malzeme: getVal(["MALZEME", "MATERIAL"]),
                 Miktar: sMiktar,
-                OlcuBirimi: getVal(["OLCU_BIRIMI", "BIRIM"]) || "PC",
+                OlcuBirimi: getVal(["OLCU_BIRIMI", "BIRIM"]) || "ST",
                 SatinalmaMasrafYeri: getVal(["SATINALMA_MASRAF_YERI", "MASRAF YERI", "SATINALMA MASRAF YERİ"]),
                 SatisKarMerkezi: getVal(["SATIS_KAR_MERKEZI", "KAR MERKEZI", "SATIŞ KÂR MERKEZİ"]),
                 DefterikebirHesabi: getVal(["DEFTERIKEBIR_HESABI", "DEFTERIKEBIR HESABI"]),
@@ -399,7 +558,27 @@ sap.ui.define([
             try {
                 for (const row of aRows) {
                     try {
-                        const oNewContext = oListBinding.create(row);
+                        const oNewContext = oListBinding.create({
+                            SiraNo: String(row.SiraNo),
+                            KaynakSirket: row.KaynakSirket || "",
+                            KaynakUy: row.KaynakUy || "",
+                            SatinalmaGrubu: row.SatinalmaGrubu || "",
+                            HedefSirket: row.HedefSirket || "",
+                            HedefUy: row.HedefUy || "",
+                            SatisOrg: row.SatisOrg || "",
+                            DagitimKanali: row.DagitimKanali || "",
+                            SatisBelgeTuru: row.SatisBelgeTuru || "",
+                            KayitTarihi: row.KayitTarihi || null,
+                            Malzeme: row.Malzeme || "",
+                            Miktar: String(row.Miktar || "1"),
+                            OlcuBirimi: row.OlcuBirimi || "ST",
+                            SatinalmaMasrafYeri: row.SatinalmaMasrafYeri || "",
+                            SatisKarMerkezi: row.SatisKarMerkezi || "",
+                            DefterikebirHesabi: row.DefterikebirHesabi || "",
+                            Tutar: String(row.Tutar || "0"),
+                            ParaBirimi: row.ParaBirimi || "TRY",
+                            Pyp: row.Pyp || ""
+                        });
                         await oNewContext.created();
                         iSuccess++;
                     } catch (err) {
@@ -413,7 +592,7 @@ sap.ui.define([
                 if (iError === 0) {
                     MessageBox.success(`${iSuccess} adet kayıt başarıyla veritabanına aktarıldı!`);
                 } else {
-                    MessageBox.warning(`${iSuccess} satır kaydedildi, ${iError} satırda hata oluştu. (Sıra No mükerrer olabilir)`);
+                    MessageBox.warning(`${iSuccess} satır kaydedildi, ${iError} satırda hata oluştu.`);
                 }
             } finally {
                 BusyIndicator.hide();
@@ -430,29 +609,23 @@ sap.ui.define([
                 return;
             }
 
+            // SIRA_NO kullanıcı tarafından girilmeyeceği için şablondan çıkarıldı
             const aHeaders = [
-                "SIRA_NO", "KAYNAK_SIRKET", "KAYNAK_UY", "SATINALMA_GRUBU",
+                "KAYNAK_SIRKET", "KAYNAK_UY", "SATINALMA_GRUBU",
                 "HEDEF_SIRKET", "HEDEF_UY", "SATIS_ORG", "DAGITIM_KANALI",
-                "SATIS_BELGE_TURU", "KAYIT_TARIHI", "MALZEME", "MIKTAR",
+                "SATIS_BELGE_TURU", "KAYIT_TARIHI", "MALZEME", "MIKTAR", "OLCU_BIRIMI",
                 "SATINALMA_MASRAF_YERI", "SATIS_KAR_MERKEZI", "DEFTERIKEBIR_HESABI",
                 "TUTAR", "PARA_BIRIMI", "PYP"
             ];
 
-            const aSampleRow = [
-                "1", "1000", "1000", "S01",
-                "1500", "1500", "1000", "10",
-                "Z001", this._formatDate(new Date()), "200020", "20",
-                "TEST1500", "TEST1000", "100000",
-                "100.00", "TRY", ""
-            ];
-
-            const wsData = [aHeaders, aSampleRow];
+            // Şablonun içi tamamen boş, sadece başlık satırı bulunur
+            const wsData = [aHeaders];
             const ws = XLSX.utils.aoa_to_sheet(wsData);
             const wb = XLSX.utils.book_new();
             XLSX.utils.book_append_sheet(wb, ws, "Excel Şablonu");
 
             XLSX.writeFile(wb, "SD0015_Grupici_Faturalasma_Sablon.xlsx");
-            MessageToast.show("Şablon dosyası indirildi.");
+            MessageToast.show("Boş şablon dosyası indirildi.");
         },
 
         _formatDate(oDate) {

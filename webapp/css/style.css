@@ -1,1 +1,17 @@
-/* Enter your custom styles here */
+/* Full width and height for entire application */
+html, body, #container, #container-uiarea, .sapMPage, .sapFDynamicPage {
+    width: 100% !important;
+    max-width: 100% !important;
+}
+
+.sapFDynamicPageTitle, .sapFDynamicPageHeader, .sapFDynamicPageContent {
+    width: 100% !important;
+    max-width: 100% !important;
+    padding-left: 1rem !important;
+    padding-right: 1rem !important;
+}
+
+/* Ensure table expands to full screen width */
+.sapMListUl {
+    width: 100% !important;
+}

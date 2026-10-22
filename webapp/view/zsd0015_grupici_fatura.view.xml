@@ -3,11 +3,10 @@
     xmlns:mvc="sap.ui.core.mvc"
     xmlns="sap.m"
     xmlns:f="sap.f"
-    xmlns:fb="sap.ui.comp.filterbar"
     xmlns:core="sap.ui.core">
 
-    <f:DynamicPage id="dynamicPage" headerExpanded="true" showFooter="false">
-        <!-- Title Header -->
+    <f:DynamicPage id="dynamicPage" headerExpanded="true" showFooter="false" fitContent="true">
+        <!-- Başlık -->
         <f:title>
             <f:DynamicPageTitle>
                 <f:heading>
@@ -22,14 +21,14 @@
             </f:DynamicPageTitle>
         </f:title>
 
-        <!-- Filter Bar Header -->
+        <!-- Filtreleme Alanları -->
         <f:header>
             <f:DynamicPageHeader pinnable="true">
-                <Panel expandable="true" expanded="true" headerText="Filtreleme Kriterleri" width="auto" class="sapUiNoContentPadding">
+                <Panel expandable="true" expanded="true" headerText="Filtreleme Kriterleri" width="100%" class="sapUiNoContentPadding">
                     <HBox wrap="Wrap" alignItems="End" class="sapUiSmallMargin">
                         <VBox class="sapUiTinyMarginEnd sapUiTinyMarginBottom">
                             <Label text="Sıra No"/>
-                            <Input id="filterSiraNo" width="8rem" placeholder="Sıra No"/>
+                            <Input id="filterSiraNo" width="7rem" placeholder="Sıra No"/>
                         </VBox>
                         <VBox class="sapUiTinyMarginEnd sapUiTinyMarginBottom">
                             <Label text="Kaynak Şirket"/>
@@ -64,197 +63,214 @@
             </f:DynamicPageHeader>
         </f:header>
 
-        <!-- Main Content -->
+        <!-- Ana ALV Tablosu ve Toolbar -->
         <f:content>
-            <Table
-                id="logTable"
-                items="{
-                    path: '/LogReport',
-                    parameters: {
-                        $count: true
-                    }
-                }"
-                mode="MultiSelect"
-                growing="true"
-                growingThreshold="20"
-                growingScrollToLoad="true"
-                sticky="ColumnHeaders,HeaderToolbar"
-                updateFinished=".onTableUpdateFinished"
-                noDataText="Kayıt bulunamadı. Filtreleri güncelleyin veya Excel'den yeni kayıt yükleyin.">
+            <VBox width="100%">
+                <!-- Sabit Ekran Genişliğinde Toolbar (Tüm Butonlar Ekrana Sığacak Şekilde) -->
+                <OverflowToolbar width="100%" class="sapUiSmallMarginBottom">
+                    <Title id="tableTitle" text="Kayıtlar" level="H3"/>
+                    <ToolbarSpacer/>
 
-                <!-- Header Toolbar with Spektteki 4 Buton + Excel Butonları -->
-                <headerToolbar>
-                    <OverflowToolbar>
-                        <Title id="tableTitle" text="Grupiçi Faturalaşma Kayıtları" level="H3"/>
-                        <ToolbarSpacer/>
+                    <!-- Excel İşlemleri -->
+                    <Button
+                        text="Excel Yükle"
+                        icon="sap-icon://upload"
+                        type="Emphasized"
+                        press=".onOpenUploadDialog"
+                        tooltip="Excel dosyasından yeni kayıtlar yükler">
+                        <layoutData>
+                            <OverflowToolbarLayoutData priority="NeverOverflow"/>
+                        </layoutData>
+                    </Button>
+                    <Button
+                        text="Dışa Aktar"
+                        icon="sap-icon://download"
+                        type="Ghost"
+                        press=".onExportToExcel"
+                        tooltip="Tablodaki mevcut tüm kayıtları ve sonuçları Excel olarak indirir">
+                        <layoutData>
+                            <OverflowToolbarLayoutData priority="NeverOverflow"/>
+                        </layoutData>
+                    </Button>
 
-                        <!-- Excel İşlemleri -->
-                        <Button
-                            text="Excel Yükle"
-                            icon="sap-icon://upload"
-                            type="Emphasized"
-                            press=".onOpenUploadDialog"
-                            tooltip="Spekteki standart Excel dosyasını yükler"/>
-                        <Button
-                            text="Şablon İndir"
-                            icon="sap-icon://excel-attachment"
-                            type="Transparent"
-                            press=".onDownloadTemplate"
-                            tooltip="Örnek boş Excel şablonunu bilgisayara indirir"/>
+                    <ToolbarSeparator/>
 
-                        <ToolbarSeparator/>
+                    <!-- SD Butonları -->
+                    <Button
+                        text="Satış Siparişi"
+                        icon="sap-icon://sales-order"
+                        type="Default"
+                        press=".onActionCreateSalesOrder"
+                        tooltip="Seçilen satırlar için Satış Siparişi ve ardından Fatura yaratır">
+                        <layoutData>
+                            <OverflowToolbarLayoutData priority="NeverOverflow"/>
+                        </layoutData>
+                    </Button>
+                    <Button
+                        text="Satış Faturası"
+                        icon="sap-icon://sales-quote"
+                        type="Default"
+                        press=".onActionCreateBillingDoc"
+                        tooltip="Yalnızca siparişi oluşmuş fakat faturası eksik satırlar için Fatura yaratır">
+                        <layoutData>
+                            <OverflowToolbarLayoutData priority="NeverOverflow"/>
+                        </layoutData>
+                    </Button>
 
-                        <!-- SD İşlem Butonları -->
-                        <Button
-                            text="Satış Siparişi Yarat"
-                            icon="sap-icon://sales-order"
-                            press=".onActionCreateSalesOrder"
-                            tooltip="Seçilen satırlar için Satış Siparişi ve ardından Fatura yaratır"/>
-                        <Button
-                            text="Satış Faturası Yarat"
-                            icon="sap-icon://sales-quote"
-                            press=".onActionCreateBillingDoc"
-                            tooltip="Siparişi oluşmuş ancak faturası kesilmemiş satırlar için Fatura yaratır"/>
+                    <ToolbarSeparator/>
 
-                        <ToolbarSeparator/>
+                    <!-- MM Butonları -->
+                    <Button
+                        text="Satınalma Siparişi"
+                        icon="sap-icon://supplier"
+                        type="Default"
+                        press=".onActionCreatePurchaseOrder"
+                        tooltip="Seçilen satırlar için SAS ve ardından Tedarikçi Faturası yaratır">
+                        <layoutData>
+                            <OverflowToolbarLayoutData priority="NeverOverflow"/>
+                        </layoutData>
+                    </Button>
+                    <Button
+                        text="Satınalma Faturası"
+                        icon="sap-icon://lead"
+                        type="Default"
+                        press=".onActionCreateSupplierInvoice"
+                        tooltip="Yalnızca SAS'ı oluşmuş fakat faturası eksik satırlar için Fatura yaratır">
+                        <layoutData>
+                            <OverflowToolbarLayoutData priority="NeverOverflow"/>
+                        </layoutData>
+                    </Button>
 
-                        <!-- MM İşlem Butonları -->
-                        <Button
-                            text="Satınalma Siparişi Yarat"
-                            icon="sap-icon://supplier"
-                            press=".onActionCreatePurchaseOrder"
-                            tooltip="Seçilen satırlar için SAS ve ardından Tedarikçi Faturası yaratır"/>
-                        <Button
-                            text="Satınalma Faturası Yarat"
-                            icon="sap-icon://lead"
-                            press=".onActionCreateSupplierInvoice"
-                            tooltip="SAS'ı oluşmuş ancak faturası kesilmemiş satırlar için Fatura yaratır"/>
+                    <ToolbarSeparator/>
 
-                        <ToolbarSeparator/>
+                    <!-- Yardımcı Butonlar -->
+                    <Button
+                        icon="sap-icon://delete"
+                        type="Reject"
+                        tooltip="Seçilen kayıtları sil"
+                        press=".onDeleteSelected">
+                        <layoutData>
+                            <OverflowToolbarLayoutData priority="NeverOverflow"/>
+                        </layoutData>
+                    </Button>
+                    <Button
+                        icon="sap-icon://refresh"
+                        tooltip="Listeyi Yenile"
+                        press=".onRefreshTable">
+                        <layoutData>
+                            <OverflowToolbarLayoutData priority="NeverOverflow"/>
+                        </layoutData>
+                    </Button>
+                </OverflowToolbar>
 
-                        <!-- Yardımcı Butonlar -->
-                        <Button
-                            icon="sap-icon://delete"
-                            type="Reject"
-                            tooltip="Seçilen kayıtları sil"
-                            press=".onDeleteSelected"/>
-                        <Button
-                            icon="sap-icon://refresh"
-                            tooltip="Listeyi Yenile"
-                            press=".onRefreshTable"/>
-                    </OverflowToolbar>
-                </headerToolbar>
+                <!-- Yatay Kaydırmalı Tablo İçeriği -->
+                <ScrollContainer width="100%" height="100%" horizontal="true" vertical="true">
+                    <Table
+                        id="logTable"
+                        items="{
+                            path: '/LogReport',
+                            parameters: {
+                                $count: true
+                            }
+                        }"
+                        mode="MultiSelect"
+                        growing="true"
+                        growingThreshold="50"
+                        growingScrollToLoad="true"
+                        sticky="ColumnHeaders"
+                        width="180rem"
+                        updateFinished=".onTableUpdateFinished"
+                        noDataText="Kayıt bulunamadı. Filtreleri güncelleyin veya Excel'den yeni kayıt yükleyin.">
 
-                <!-- Columns -->
-                <columns>
-                    <Column width="5.5rem" importance="High">
-                        <Text text="Sıra No"/>
-                    </Column>
-                    <Column width="8rem">
-                        <Text text="Kaynak"/>
-                    </Column>
-                    <Column width="8rem">
-                        <Text text="Hedef"/>
-                    </Column>
-                    <Column width="8rem">
-                        <Text text="Satış Yapısı"/>
-                    </Column>
-                    <Column width="7rem">
-                        <Text text="Kayıt Tarihi"/>
-                    </Column>
-                    <Column width="10rem" importance="High">
-                        <Text text="Malzeme &amp; Miktar"/>
-                    </Column>
-                    <Column width="9rem" importance="High">
-                        <Text text="Tutar"/>
-                    </Column>
-                    <Column width="9rem">
-                        <Text text="Hesap Atama"/>
-                    </Column>
-                    <Column width="14rem" importance="High">
-                        <Text text="Satış Süreci (SD)"/>
-                    </Column>
-                    <Column width="14rem" importance="High">
-                        <Text text="Satınalma Süreci (MM)"/>
-                    </Column>
-                </columns>
+                    <!-- ALV Sütunları (Spektteki 24 Alanın Birebir Tamamı) -->
+                    <columns>
+                        <Column width="5.5rem"><Text text="Sıra No"/></Column>
+                        <Column width="6.5rem"><Text text="Kaynak Şirket"/></Column>
+                        <Column width="6.5rem"><Text text="Kaynak ÜY"/></Column>
+                        <Column width="6.5rem"><Text text="Satınalma Grubu"/></Column>
+                        <Column width="6.5rem"><Text text="Hedef Şirket"/></Column>
+                        <Column width="6.5rem"><Text text="Hedef ÜY"/></Column>
+                        <Column width="6.5rem"><Text text="Satış Org"/></Column>
+                        <Column width="6rem"><Text text="Dağıtım Kanalı"/></Column>
+                        <Column width="7rem"><Text text="Satış Belge Türü"/></Column>
+                        <Column width="7.5rem"><Text text="Kayıt Tarihi"/></Column>
+                        <Column width="8rem"><Text text="Malzeme"/></Column>
+                        <Column width="6rem" hAlign="End"><Text text="Miktar"/></Column>
+                        <Column width="5rem"><Text text="Birim"/></Column>
+                        <Column width="8rem"><Text text="Satınalma MY"/></Column>
+                        <Column width="8rem"><Text text="Satış KM"/></Column>
+                        <Column width="8rem"><Text text="Defterikebir"/></Column>
+                        <Column width="7.5rem" hAlign="End"><Text text="Tutar"/></Column>
+                        <Column width="5rem"><Text text="P.B."/></Column>
+                        <Column width="8rem"><Text text="PYP"/></Column>
+                        <Column width="8.5rem"><Text text="Satış Belgesi"/></Column>
+                        <Column width="8.5rem"><Text text="Satış Faturası"/></Column>
+                        <Column width="9rem"><Text text="Satış Muh. Belgesi"/></Column>
+                        <Column width="11rem"><Text text="SD Durumu &amp; Mesajı"/></Column>
+                        <Column width="8.5rem"><Text text="Satınalma Belgesi"/></Column>
+                        <Column width="8.5rem"><Text text="Satınalma Faturası"/></Column>
+                        <Column width="11rem"><Text text="MM Durumu &amp; Mesajı"/></Column>
+                    </columns>
 
-                <!-- Column List Item -->
-                <items>
-                    <ColumnListItem vAlign="Middle">
-                        <cells>
-                            <!-- Sıra No -->
-                            <ObjectIdentifier title="{SiraNo}"/>
+                    <!-- Tablo Satır Hücreleri -->
+                    <items>
+                        <ColumnListItem vAlign="Middle">
+                            <cells>
+                                <!-- Sıra No -->
+                                <Text text="{SiraNo}" class="sapUiBoldText"/>
 
-                            <!-- Kaynak (Şirket / ÜY / Satınalma Grubu) -->
-                            <VBox>
-                                <Text text="{KaynakSirket} / {KaynakUy}" class="sapUiTinyMarginBottom"/>
-                                <Label text="Sat. Grp: {SatinalmaGrubu}"/>
-                            </VBox>
+                                <!-- Kaynak & Hedef -->
+                                <Text text="{KaynakSirket}"/>
+                                <Text text="{KaynakUy}"/>
+                                <Text text="{SatinalmaGrubu}"/>
+                                <Text text="{HedefSirket}"/>
+                                <Text text="{HedefUy}"/>
 
-                            <!-- Hedef (Şirket / ÜY) -->
-                            <VBox>
-                                <Text text="{HedefSirket} / {HedefUy}"/>
-                            </VBox>
+                                <!-- Satış Yapısı -->
+                                <Text text="{SatisOrg}"/>
+                                <Text text="{DagitimKanali}"/>
+                                <Text text="{SatisBelgeTuru}"/>
+                                <Text text="{KayitTarihi}"/>
 
-                            <!-- Satış Yapısı (Org / Dağıtım / Belge Türü) -->
-                            <VBox>
-                                <Text text="Org: {SatisOrg} | Dağ: {DagitimKanali}" class="sapUiTinyMarginBottom"/>
-                                <Label text="Tür: {SatisBelgeTuru}"/>
-                            </VBox>
+                                <!-- Malzeme & Değerler -->
+                                <Text text="{Malzeme}"/>
+                                <Text text="{Miktar}"/>
+                                <Text text="{OlcuBirimi}"/>
+                                <Text text="{SatinalmaMasrafYeri}"/>
+                                <Text text="{SatisKarMerkezi}"/>
+                                <Text text="{DefterikebirHesabi}"/>
+                                <Text text="{Tutar}"/>
+                                <Text text="{ParaBirimi}"/>
+                                <Text text="{Pyp}"/>
 
-                            <!-- Kayıt Tarihi -->
-                            <Text text="{KayitTarihi}"/>
-
-                            <!-- Malzeme & Miktar -->
-                            <VBox>
-                                <Text text="{Malzeme}" class="sapUiTinyMarginBottom"/>
-                                <Label text="Miktar: {Miktar} {OlcuBirimi}"/>
-                            </VBox>
-
-                            <!-- Tutar & Para Birimi -->
-                            <ObjectNumber
-                                number="{Tutar}"
-                                unit="{ParaBirimi}"
-                                state="Information"/>
-
-                            <!-- Hesap Atama (Masraf Yeri, Kar Merkezi, PYP) -->
-                            <VBox>
-                                <Text text="MY: {SatinalmaMasrafYeri}" visible="{= !!${SatinalmaMasrafYeri} }"/>
-                                <Text text="KM: {SatisKarMerkezi}" visible="{= !!${SatisKarMerkezi} }"/>
-                                <Text text="PYP: {Pyp}" visible="{= !!${Pyp} }"/>
-                            </VBox>
-
-                            <!-- Satış Süreci (SD) Belgeleri ve Durumu -->
-                            <VBox>
-                                <HBox alignItems="Center" class="sapUiTinyMarginBottom">
+                                <!-- SD Sonuçları -->
+                                <Text text="{SatisBelgesi}"/>
+                                <Text text="{SatisFaturasi}"/>
+                                <Text text="{SatisMuhasebeBelgesi}"/>
+                                <VBox>
                                     <ObjectStatus
                                         text="{= ${SdStatus} ? ${SdStatus} : 'Bekliyor' }"
                                         state="{= ${SdStatus} === 'BAŞARILI' ? 'Success' : (${SdStatus} === 'HATA' ? 'Error' : 'None') }"
                                         icon="{= ${SdStatus} === 'BAŞARILI' ? 'sap-icon://sys-enter-2' : (${SdStatus} === 'HATA' ? 'sap-icon://error' : 'sap-icon://pending') }"/>
-                                </HBox>
-                                <Text text="Sipariş: {SatisBelgesi}" visible="{= !!${SatisBelgesi} }"/>
-                                <Text text="Fatura: {SatisFaturasi}" visible="{= !!${SatisFaturasi} }"/>
-                                <Text text="Muh. Belgesi: {SatisMuhasebeBelgesi}" visible="{= !!${SatisMuhasebeBelgesi} }"/>
-                                <Link text="{SdMessage}" visible="{= !!${SdMessage} &amp;&amp; ${SdMessage} !== 'BAŞARILI' }" press=".onShowMessagePopover" class="sapUiTinyMarginTop"/>
-                            </VBox>
+                                    <Link text="{SdMessage}" visible="{= ${SdMessage} !== '' &amp;&amp; ${SdMessage} !== null &amp;&amp; ${SdMessage} !== 'BAŞARILI' }" press=".onShowMessagePopover"/>
+                                </VBox>
 
-                            <!-- Satınalma Süreci (MM) Belgeleri ve Durumu -->
-                            <VBox>
-                                <HBox alignItems="Center" class="sapUiTinyMarginBottom">
+                                <!-- MM Sonuçları -->
+                                <Text text="{SatinalmaBelgesi}"/>
+                                <Text text="{SatinalmaFaturasi}"/>
+                                <VBox>
                                     <ObjectStatus
                                         text="{= ${MmStatus} ? ${MmStatus} : 'Bekliyor' }"
                                         state="{= ${MmStatus} === 'BAŞARILI' ? 'Success' : (${MmStatus} === 'HATA' ? 'Error' : 'None') }"
                                         icon="{= ${MmStatus} === 'BAŞARILI' ? 'sap-icon://sys-enter-2' : (${MmStatus} === 'HATA' ? 'sap-icon://error' : 'sap-icon://pending') }"/>
-                                </HBox>
-                                <Text text="SAS: {SatinalmaBelgesi}" visible="{= !!${SatinalmaBelgesi} }"/>
-                                <Text text="Fatura: {SatinalmaFaturasi}" visible="{= !!${SatinalmaFaturasi} }"/>
-                                <Link text="{MmMessage}" visible="{= !!${MmMessage} &amp;&amp; ${MmMessage} !== 'BAŞARILI' }" press=".onShowMessagePopover" class="sapUiTinyMarginTop"/>
-                            </VBox>
-                        </cells>
-                    </ColumnListItem>
-                </items>
-            </Table>
+                                    <Link text="{MmMessage}" visible="{= ${MmMessage} !== '' &amp;&amp; ${MmMessage} !== null &amp;&amp; ${MmMessage} !== 'BAŞARILI' }" press=".onShowMessagePopover"/>
+                                </VBox>
+                            </cells>
+                        </ColumnListItem>
+                    </items>
+                </Table>
+            </ScrollContainer>
+            </VBox>
         </f:content>
     </f:DynamicPage>
 </mvc:View>
