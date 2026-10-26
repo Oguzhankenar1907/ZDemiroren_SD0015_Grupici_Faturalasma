@@ -13,7 +13,7 @@
                     <Title text="SD0015 - Grupiçi Faturalaşma" level="H2"/>
                 </f:heading>
                 <f:expandedContent>
-                    <Label text="Excel yükleme, SD (Sipariş/Fatura) ve MM (SAS/Tedarikçi Faturası) süreç yönetimi"/>
+                    <Label text="Grupiçi Faturalaşma Takip Ekranı"/>
                 </f:expandedContent>
                 <f:snappedContent>
                     <Label text="Grupiçi Faturalaşma Takip Ekranı"/>
@@ -23,7 +23,7 @@
 
         <!-- Filtreleme Alanları -->
         <f:header>
-            <f:DynamicPageHeader pinnable="true">
+            <f:DynamicPageHeader pinnable="false">
                 <Panel expandable="true" expanded="true" headerText="Filtreleme Kriterleri" width="100%" class="sapUiNoContentPadding">
                     <HBox wrap="Wrap" alignItems="End" class="sapUiSmallMargin">
                         <VBox class="sapUiTinyMarginEnd sapUiTinyMarginBottom">
@@ -65,7 +65,7 @@
 
         <!-- Ana ALV Tablosu ve Toolbar -->
         <f:content>
-            <VBox width="100%">
+            <VBox width="100%" height="100%" class="pageContentWrapper">
                 <!-- Sabit Ekran Genişliğinde Toolbar (Tüm Butonlar Ekrana Sığacak Şekilde) -->
                 <OverflowToolbar width="100%" class="sapUiSmallMarginBottom">
                     <Title id="tableTitle" text="Kayıtlar" level="H3"/>
@@ -87,7 +87,7 @@
                         icon="sap-icon://download"
                         type="Ghost"
                         press=".onExportToExcel"
-                        tooltip="Tablodaki mevcut tüm kayıtları ve sonuçları Excel olarak indirir">
+                        tooltip="Seçilen kaydı ve sonuçları Excel olarak indirir">
                         <layoutData>
                             <OverflowToolbarLayoutData priority="NeverOverflow"/>
                         </layoutData>
@@ -164,16 +164,20 @@
                 </OverflowToolbar>
 
                 <!-- Yatay Kaydırmalı Tablo İçeriği -->
-                <ScrollContainer width="100%" height="100%" horizontal="true" vertical="true">
+                <ScrollContainer class="tableScrollContainer" width="100%" horizontal="true" vertical="true">
                     <Table
                         id="logTable"
                         items="{
                             path: '/LogReport',
+                            sorter: {
+                                path: 'LocalCreatedAt',
+                                descending: true
+                            },
                             parameters: {
                                 $count: true
                             }
                         }"
-                        mode="MultiSelect"
+                        mode="SingleSelectLeft"
                         growing="true"
                         growingThreshold="50"
                         growingScrollToLoad="true"
@@ -250,7 +254,10 @@
                                         text="{= ${SdStatus} ? ${SdStatus} : 'Bekliyor' }"
                                         state="{= ${SdStatus} === 'BAŞARILI' ? 'Success' : (${SdStatus} === 'HATA' ? 'Error' : 'None') }"
                                         icon="{= ${SdStatus} === 'BAŞARILI' ? 'sap-icon://sys-enter-2' : (${SdStatus} === 'HATA' ? 'sap-icon://error' : 'sap-icon://pending') }"/>
-                                    <Link text="{SdMessage}" visible="{= ${SdStatus} === 'HATA' ? true : false }" press=".onShowMessagePopover"/>
+                                    <Link
+                                        text="{SdMessage}"
+                                        visible="{parts: [{path: 'SdStatus'}, {path: 'SdMessage'}], formatter: '.formatMessageVisible'}"
+                                        press=".onShowMessagePopover"/>
                                 </VBox>
 
                                 <!-- MM Sonuçları -->
@@ -261,7 +268,10 @@
                                         text="{= ${MmStatus} ? ${MmStatus} : 'Bekliyor' }"
                                         state="{= ${MmStatus} === 'BAŞARILI' ? 'Success' : (${MmStatus} === 'HATA' ? 'Error' : 'None') }"
                                         icon="{= ${MmStatus} === 'BAŞARILI' ? 'sap-icon://sys-enter-2' : (${MmStatus} === 'HATA' ? 'sap-icon://error' : 'sap-icon://pending') }"/>
-                                    <Link text="{MmMessage}" visible="{= ${MmStatus} === 'HATA' ? true : false }" press=".onShowMessagePopover"/>
+                                    <Link
+                                        text="{MmMessage}"
+                                        visible="{parts: [{path: 'MmStatus'}, {path: 'MmMessage'}], formatter: '.formatMessageVisible'}"
+                                        press=".onShowMessagePopover"/>
                                 </VBox>
                             </cells>
                         </ColumnListItem>

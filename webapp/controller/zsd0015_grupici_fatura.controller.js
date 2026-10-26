@@ -28,6 +28,21 @@ sap.ui.define([
         },
 
         /* =========================================================== */
+        /* Biçimlendiriciler (Formatters)                              */
+        /* =========================================================== */
+
+        formatMessageVisible(sStatus, sMessage) {
+            if (!sMessage) {
+                return false;
+            }
+            const sTrimmed = String(sMessage).trim().toUpperCase();
+            if (sTrimmed === "BAŞARILI" || sTrimmed === "SUCCESS" || sStatus === "BAŞARILI") {
+                return false;
+            }
+            return true;
+        },
+
+        /* =========================================================== */
         /* Tablo ve Filtreleme Olayları                                */
         /* =========================================================== */
 
@@ -110,7 +125,10 @@ sap.ui.define([
 
         onShowMessagePopover(oEvent) {
             const sMsg = oEvent.getSource().getText();
-            MessageBox.information(sMsg, { title: "Süreç Mesajı Detayı" });
+            if (!sMsg || sMsg.trim().toUpperCase() === "BAŞARILI") {
+                return;
+            }
+            MessageBox.information(sMsg, { title: "Hata Mesajı Detayı" });
         },
 
         /* =========================================================== */
@@ -138,54 +156,69 @@ sap.ui.define([
             const aSelectedContexts = oTable.getSelectedContexts();
 
             if (!aSelectedContexts || aSelectedContexts.length === 0) {
-                MessageBox.warning("Lütfen işlem yapılacak en az bir satır seçiniz.");
+                MessageBox.warning("Lütfen işlem yapılacak bir satır seçiniz.");
                 return;
             }
 
-            // --- İş Kuralları ve Mükerrer Gönderim Kontrolleri ---
+            const oContext = aSelectedContexts[0];
+            const sSiraNo = oContext.getProperty("SiraNo") || "";
+
+            // --- İş Kuralları ve Çapraz Süreç (SD vs MM) Kontrolleri ---
             if (sActionName === "createSalesOrder") {
-                const aAlreadyDone = aSelectedContexts.filter(ctx => !!ctx.getProperty("SatisBelgesi"));
-                if (aAlreadyDone.length > 0) {
-                    const sNumbers = aAlreadyDone.map(c => `Sıra No ${c.getProperty("SiraNo")} (Sipariş: ${c.getProperty("SatisBelgesi")})`).join(", ");
-                    MessageBox.warning(`Seçilen kayıtlar arasında Satış Siparişi zaten oluşturulmuş olanlar var:\n\n${sNumbers}\n\nTekrar sipariş oluşturulamaz.`);
+                // 1. MM Kontrolü: Bu kayıt için daha önce Satınalma yapılmış mı?
+                if (oContext.getProperty("SatinalmaBelgesi") || oContext.getProperty("SatinalmaFaturasi")) {
+                    MessageBox.warning(`Seçilen kayıt için Satınalma (SAS) süreci başlatılmıştır (SAS: ${oContext.getProperty("SatinalmaBelgesi") || "-"}). Bir sipariş hem Satış hem Satınalma olamaz.`);
+                    return;
+                }
+                // 2. Mükerrer Satış Siparişi Kontrolü
+                if (oContext.getProperty("SatisBelgesi")) {
+                    MessageBox.warning(`Bu kayıt için Satış Siparişi zaten oluşturulmuştur (Sipariş: ${oContext.getProperty("SatisBelgesi")}). Tekrar sipariş oluşturulamaz.`);
                     return;
                 }
             } else if (sActionName === "createBillingDoc") {
-                const aNoSo = aSelectedContexts.filter(ctx => !ctx.getProperty("SatisBelgesi"));
-                if (aNoSo.length > 0) {
-                    const sNumbers = aNoSo.map(c => `Sıra No ${c.getProperty("SiraNo")}`).join(", ");
-                    MessageBox.warning(`Fatura oluşturabilmek için önce Satış Siparişi yaratılmalıdır:\n\n${sNumbers}`);
+                // 1. MM Kontrolü
+                if (oContext.getProperty("SatinalmaBelgesi") || oContext.getProperty("SatinalmaFaturasi")) {
+                    MessageBox.warning(`Bu kayıt Satınalma (SAS) sürecine aittir. Satış Faturası kesilemez.`);
                     return;
                 }
-                const aAlreadyBilled = aSelectedContexts.filter(ctx => !!ctx.getProperty("SatisFaturasi") && !!ctx.getProperty("SatisMuhasebeBelgesi"));
-                if (aAlreadyBilled.length > 0) {
-                    const sNumbers = aAlreadyBilled.map(c => `Sıra No ${c.getProperty("SiraNo")} (Fatura: ${c.getProperty("SatisFaturasi")}, Muhasebe: ${c.getProperty("SatisMuhasebeBelgesi")})`).join(", ");
-                    MessageBox.warning(`Seçilen kayıtlar arasında Satış Faturası ve Muhasebe Belgesi zaten tamamlanmış olanlar var:\n\n${sNumbers}`);
+                // 2. Sipariş Kontrolü
+                if (!oContext.getProperty("SatisBelgesi")) {
+                    MessageBox.warning(`Fatura oluşturabilmek için önce Satış Siparişi yaratılmalıdır.`);
+                    return;
+                }
+                if (oContext.getProperty("SatisFaturasi") && oContext.getProperty("SatisMuhasebeBelgesi")) {
+                    MessageBox.warning(`Bu kayıt için Satış Faturası ve Muhasebe Belgesi zaten tamamlanmıştır (Fatura: ${oContext.getProperty("SatisFaturasi")}, Muhasebe: ${oContext.getProperty("SatisMuhasebeBelgesi")}).`);
                     return;
                 }
             } else if (sActionName === "createPurchaseOrder") {
-                const aAlreadyDone = aSelectedContexts.filter(ctx => !!ctx.getProperty("SatinalmaBelgesi"));
-                if (aAlreadyDone.length > 0) {
-                    const sNumbers = aAlreadyDone.map(c => `Sıra No ${c.getProperty("SiraNo")} (SAS: ${c.getProperty("SatinalmaBelgesi")})`).join(", ");
-                    MessageBox.warning(`Seçilen kayıtlar arasında Satınalma Siparişi (SAS) zaten oluşturulmuş olanlar var:\n\n${sNumbers}\n\nTekrar SAS oluşturulamaz.`);
+                // 1. SD Kontrolü
+                if (oContext.getProperty("SatisBelgesi") || oContext.getProperty("SatisFaturasi")) {
+                    MessageBox.warning(`Seçilen kayıt için Satış süreci başlatılmıştır (Satış Belgesi: ${oContext.getProperty("SatisBelgesi") || "-"}). Bir sipariş hem Satış hem Satınalma olamaz.`);
+                    return;
+                }
+                // 2. Mükerrer SAS Kontrolü
+                if (oContext.getProperty("SatinalmaBelgesi")) {
+                    MessageBox.warning(`Bu kayıt için Satınalma Siparişi (SAS) zaten oluşturulmuştur (SAS: ${oContext.getProperty("SatinalmaBelgesi")}). Tekrar SAS oluşturulamaz.`);
                     return;
                 }
             } else if (sActionName === "createSupplierInvoice") {
-                const aNoPo = aSelectedContexts.filter(ctx => !ctx.getProperty("SatinalmaBelgesi"));
-                if (aNoPo.length > 0) {
-                    const sNumbers = aNoPo.map(c => `Sıra No ${c.getProperty("SiraNo")}`).join(", ");
-                    MessageBox.warning(`Satınalma faturası kesebilmek için önce SAS yaratılmalıdır:\n\n${sNumbers}`);
+                // 1. SD Kontrolü
+                if (oContext.getProperty("SatisBelgesi") || oContext.getProperty("SatisFaturasi")) {
+                    MessageBox.warning(`Bu kayıt Satış sürecine aittir. Satınalma Faturası kesilemez.`);
                     return;
                 }
-                const aAlreadyBilled = aSelectedContexts.filter(ctx => !!ctx.getProperty("SatinalmaFaturasi"));
-                if (aAlreadyBilled.length > 0) {
-                    const sNumbers = aAlreadyBilled.map(c => `Sıra No ${c.getProperty("SiraNo")} (Fatura: ${c.getProperty("SatinalmaFaturasi")})`).join(", ");
-                    MessageBox.warning(`Seçilen kayıtlar arasında Satınalma Faturası zaten kesilmiş olanlar var:\n\n${sNumbers}`);
+                // 2. SAS Kontrolü
+                if (!oContext.getProperty("SatinalmaBelgesi")) {
+                    MessageBox.warning(`Satınalma faturası kesebilmek için önce SAS yaratılmalıdır.`);
+                    return;
+                }
+                if (oContext.getProperty("SatinalmaFaturasi")) {
+                    MessageBox.warning(`Bu kayıt için Satınalma Faturası zaten kesilmiştir (Fatura: ${oContext.getProperty("SatinalmaFaturasi")}).`);
                     return;
                 }
             }
 
-            MessageBox.confirm(`Seçilen ${aSelectedContexts.length} adet kayıt için '${sTitle}' işlemi çalıştırılacaktır. Onaylıyor musunuz?`, {
+            MessageBox.confirm(`Sıra No ${sSiraNo} kaydı için '${sTitle}' işlemi çalıştırılacaktır. Onaylıyor musunuz?`, {
                 title: sTitle,
                 actions: [MessageBox.Action.YES, MessageBox.Action.NO],
                 emphasizedAction: MessageBox.Action.YES,
@@ -195,44 +228,31 @@ sap.ui.define([
                     }
 
                     BusyIndicator.show(0);
-                    let iSuccess = 0;
-                    let iError = 0;
                     const oModel = this.getView().getModel();
 
                     try {
-                        for (const oContext of aSelectedContexts) {
-                            try {
-                                const oActionContext = oModel.bindContext(
-                                    `${ACTION_NAMESPACE}${sActionName}(...)`,
-                                    oContext
-                                );
-                                await oActionContext.execute();
+                        const oActionContext = oModel.bindContext(
+                            `${ACTION_NAMESPACE}${sActionName}(...)`,
+                            oContext
+                        );
+                        await oActionContext.execute();
 
-                                const oActionResult = oActionContext.getBoundContext() ? oActionContext.getBoundContext().getObject() : null;
-                                const bIsSd = sActionName.toLowerCase().includes("sales") || sActionName.toLowerCase().includes("billing");
-                                const sStatus = oActionResult ? (bIsSd ? oActionResult.SdStatus : oActionResult.MmStatus) : null;
-
-                                if (sStatus === "BAŞARILI") {
-                                    iSuccess++;
-                                } else {
-                                    iError++;
-                                }
-                            } catch (err) {
-                                iError++;
-                            }
-                        }
+                        const oActionResult = oActionContext.getBoundContext() ? oActionContext.getBoundContext().getObject() : null;
+                        const bIsSd = sActionName.toLowerCase().includes("sales") || sActionName.toLowerCase().includes("billing");
+                        const sStatus = oActionResult ? (bIsSd ? oActionResult.SdStatus : oActionResult.MmStatus) : null;
+                        const sMsg = oActionResult ? (bIsSd ? oActionResult.SdMessage : oActionResult.MmMessage) : "";
 
                         // Tabloyu tazele
                         oTable.getBinding("items").refresh();
                         oTable.removeSelections(true);
 
-                        if (iError === 0 && iSuccess > 0) {
-                            MessageBox.success(`İşlem başarıyla tamamlandı. (${iSuccess} kayıt başarıyla işlendi)`);
-                        } else if (iSuccess === 0 && iError > 0) {
-                            MessageBox.error(`İşlem sırasında hata oluştu. (${iError} kayıt başarısız)\n\nDetaylar için satırlardaki Durum ve Mesaj kolonlarını inceleyiniz.`);
+                        if (sStatus === "BAŞARILI") {
+                            MessageBox.success(`İşlem başarıyla tamamlandı.`);
                         } else {
-                            MessageBox.warning(`İşlem tamamlandı.\nBaşarılı: ${iSuccess}\nHatalı: ${iError}\n\nDetaylar için satırlardaki Durum ve Mesaj kolonlarını inceleyiniz.`);
+                            MessageBox.error(`İşlem sırasında hata oluştu:\n\n${sMsg || "Bilinmeyen hata"}`);
                         }
+                    } catch (err) {
+                        MessageBox.error("İşlem sırasında hata oluştu: " + err.message);
                     } finally {
                         BusyIndicator.hide();
                     }
@@ -251,10 +271,10 @@ sap.ui.define([
             }
 
             const oTable = this.byId("logTable");
-            const aItems = oTable.getItems();
+            const aSelectedContexts = oTable.getSelectedContexts();
 
-            if (!aItems || aItems.length === 0) {
-                MessageBox.warning("Dışa aktarılacak kayıt bulunamadı.");
+            if (!aSelectedContexts || aSelectedContexts.length === 0) {
+                MessageBox.warning("Lütfen Excel'e aktarmak için bir satır seçiniz.");
                 return;
             }
 
@@ -271,8 +291,7 @@ sap.ui.define([
 
             const aExportRows = [aHeaders];
 
-            for (const item of aItems) {
-                const ctx = item.getBindingContext();
+            for (const ctx of aSelectedContexts) {
                 if (!ctx) continue;
 
                 aExportRows.push([
@@ -311,8 +330,9 @@ sap.ui.define([
             XLSX.utils.book_append_sheet(wb, ws, "Rapor");
 
             const sDate = this._formatDate(new Date());
-            XLSX.writeFile(wb, `SD0015_Grupici_Faturalasma_Rapor_${sDate}.xlsx`);
-            MessageToast.show("Rapor Excel olarak başarıyla indirildi.");
+            const sSiraNo = aSelectedContexts[0].getProperty("SiraNo") || "Kayit";
+            XLSX.writeFile(wb, `SD0015_Grupici_Faturalasma_SiraNo_${sSiraNo}_${sDate}.xlsx`);
+            MessageToast.show("Seçilen kayıt Excel olarak başarıyla indirildi.");
         },
 
         onDeleteSelected() {
@@ -320,12 +340,15 @@ sap.ui.define([
             const aSelectedContexts = oTable.getSelectedContexts();
 
             if (!aSelectedContexts || aSelectedContexts.length === 0) {
-                MessageBox.warning("Lütfen silinecek satırları seçiniz.");
+                MessageBox.warning("Lütfen silinecek bir satır seçiniz.");
                 return;
             }
 
-            MessageBox.confirm(`Seçilen ${aSelectedContexts.length} satırı veritabanından silmek istediğinize emin misiniz?`, {
-                title: "Kayıtları Sil",
+            const oContext = aSelectedContexts[0];
+            const sSiraNo = oContext.getProperty("SiraNo") || "";
+
+            MessageBox.confirm(`Sıra No ${sSiraNo} kaydını veritabanından silmek istediğinize emin misiniz?`, {
+                title: "Kaydı Sil",
                 actions: [MessageBox.Action.DELETE, MessageBox.Action.CANCEL],
                 emphasizedAction: MessageBox.Action.DELETE,
                 onClose: async (sAction) => {
@@ -335,14 +358,12 @@ sap.ui.define([
 
                     BusyIndicator.show(0);
                     try {
-                        for (const oContext of aSelectedContexts) {
-                            await oContext.delete();
-                        }
-                        MessageToast.show("Seçilen kayıtlar başarıyla silindi.");
+                        await oContext.delete();
+                        MessageToast.show("Kayıt başarıyla silindi.");
                         oTable.getBinding("items").refresh();
                         oTable.removeSelections(true);
                     } catch (err) {
-                        MessageBox.error("Kayıtlar silinirken hata oluştu: " + err.message);
+                        MessageBox.error("Kayıt silinirken hata oluştu: " + err.message);
                     } finally {
                         BusyIndicator.hide();
                     }
