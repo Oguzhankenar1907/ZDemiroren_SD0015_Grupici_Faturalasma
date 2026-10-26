@@ -157,10 +157,10 @@ sap.ui.define([
                     MessageBox.warning(`Fatura oluşturabilmek için önce Satış Siparişi yaratılmalıdır:\n\n${sNumbers}`);
                     return;
                 }
-                const aAlreadyBilled = aSelectedContexts.filter(ctx => !!ctx.getProperty("SatisFaturasi"));
+                const aAlreadyBilled = aSelectedContexts.filter(ctx => !!ctx.getProperty("SatisFaturasi") && !!ctx.getProperty("SatisMuhasebeBelgesi"));
                 if (aAlreadyBilled.length > 0) {
-                    const sNumbers = aAlreadyBilled.map(c => `Sıra No ${c.getProperty("SiraNo")} (Fatura: ${c.getProperty("SatisFaturasi")})`).join(", ");
-                    MessageBox.warning(`Seçilen kayıtlar arasında Satış Faturası zaten kesilmiş olanlar var:\n\n${sNumbers}`);
+                    const sNumbers = aAlreadyBilled.map(c => `Sıra No ${c.getProperty("SiraNo")} (Fatura: ${c.getProperty("SatisFaturasi")}, Muhasebe: ${c.getProperty("SatisMuhasebeBelgesi")})`).join(", ");
+                    MessageBox.warning(`Seçilen kayıtlar arasında Satış Faturası ve Muhasebe Belgesi zaten tamamlanmış olanlar var:\n\n${sNumbers}`);
                     return;
                 }
             } else if (sActionName === "createPurchaseOrder") {
@@ -207,7 +207,16 @@ sap.ui.define([
                                     oContext
                                 );
                                 await oActionContext.execute();
-                                iSuccess++;
+
+                                const oActionResult = oActionContext.getBoundContext() ? oActionContext.getBoundContext().getObject() : null;
+                                const bIsSd = sActionName.toLowerCase().includes("sales") || sActionName.toLowerCase().includes("billing");
+                                const sStatus = oActionResult ? (bIsSd ? oActionResult.SdStatus : oActionResult.MmStatus) : null;
+
+                                if (sStatus === "BAŞARILI") {
+                                    iSuccess++;
+                                } else {
+                                    iError++;
+                                }
                             } catch (err) {
                                 iError++;
                             }
@@ -217,10 +226,12 @@ sap.ui.define([
                         oTable.getBinding("items").refresh();
                         oTable.removeSelections(true);
 
-                        if (iError === 0) {
-                            MessageBox.success(`İşlem başarıyla tamamlandı. (${iSuccess} kayıt işlendi)`);
+                        if (iError === 0 && iSuccess > 0) {
+                            MessageBox.success(`İşlem başarıyla tamamlandı. (${iSuccess} kayıt başarıyla işlendi)`);
+                        } else if (iSuccess === 0 && iError > 0) {
+                            MessageBox.error(`İşlem sırasında hata oluştu. (${iError} kayıt başarısız)\n\nDetaylar için satırlardaki Durum ve Mesaj kolonlarını inceleyiniz.`);
                         } else {
-                            MessageBox.warning(`İşlem tamamlandı. Başarılı: ${iSuccess}, Hatalı: ${iError}. Detaylar için satırlardaki durum ve mesaj kolonlarını inceleyiniz.`);
+                            MessageBox.warning(`İşlem tamamlandı.\nBaşarılı: ${iSuccess}\nHatalı: ${iError}\n\nDetaylar için satırlardaki Durum ve Mesaj kolonlarını inceleyiniz.`);
                         }
                     } finally {
                         BusyIndicator.hide();
@@ -251,7 +262,7 @@ sap.ui.define([
                 "Sıra No", "Kaynak Şirket", "Kaynak ÜY", "Satınalma Grubu",
                 "Hedef Şirket", "Hedef ÜY", "Satış Org", "Dağıtım Kanalı",
                 "Satış Belge Türü", "Kayıt Tarihi", "Malzeme", "Miktar",
-                "Ölçü Birimi", "Satınalma Masraf Yeri", "Satış Kâr Merkezi",
+                "Satınalma Masraf Yeri", "Satış Kâr Merkezi",
                 "Defterikebir Hesabı", "Tutar", "Para Birimi", "PYP",
                 "Satış Belgesi", "Satış Faturası", "Satış Muhasebe Belgesi",
                 "SD Durumu", "SD Mesajı",
@@ -277,7 +288,6 @@ sap.ui.define([
                     ctx.getProperty("KayitTarihi") || "",
                     ctx.getProperty("Malzeme") || "",
                     ctx.getProperty("Miktar") || "",
-                    ctx.getProperty("OlcuBirimi") || "",
                     ctx.getProperty("SatinalmaMasrafYeri") || "",
                     ctx.getProperty("SatisKarMerkezi") || "",
                     ctx.getProperty("DefterikebirHesabi") || "",
@@ -525,7 +535,6 @@ sap.ui.define([
                 KayitTarihi: sKayitTarihi,
                 Malzeme: getVal(["MALZEME", "MATERIAL"]),
                 Miktar: sMiktar,
-                OlcuBirimi: getVal(["OLCU_BIRIMI", "BIRIM"]) || "ST",
                 SatinalmaMasrafYeri: getVal(["SATINALMA_MASRAF_YERI", "MASRAF YERI", "SATINALMA MASRAF YERİ"]),
                 SatisKarMerkezi: getVal(["SATIS_KAR_MERKEZI", "KAR MERKEZI", "SATIŞ KÂR MERKEZİ"]),
                 DefterikebirHesabi: getVal(["DEFTERIKEBIR_HESABI", "DEFTERIKEBIR HESABI"]),
@@ -571,7 +580,6 @@ sap.ui.define([
                             KayitTarihi: row.KayitTarihi || null,
                             Malzeme: row.Malzeme || "",
                             Miktar: String(row.Miktar || "1"),
-                            OlcuBirimi: row.OlcuBirimi || "ST",
                             SatinalmaMasrafYeri: row.SatinalmaMasrafYeri || "",
                             SatisKarMerkezi: row.SatisKarMerkezi || "",
                             DefterikebirHesabi: row.DefterikebirHesabi || "",
@@ -609,11 +617,11 @@ sap.ui.define([
                 return;
             }
 
-            // SIRA_NO kullanıcı tarafından girilmeyeceği için şablondan çıkarıldı
+            // Spektteki birebir 17 alan (SIRA_NO otomatik atanır, OLCU_BIRIMI spekte yoktur)
             const aHeaders = [
                 "KAYNAK_SIRKET", "KAYNAK_UY", "SATINALMA_GRUBU",
                 "HEDEF_SIRKET", "HEDEF_UY", "SATIS_ORG", "DAGITIM_KANALI",
-                "SATIS_BELGE_TURU", "KAYIT_TARIHI", "MALZEME", "MIKTAR", "OLCU_BIRIMI",
+                "SATIS_BELGE_TURU", "KAYIT_TARIHI", "MALZEME", "MIKTAR",
                 "SATINALMA_MASRAF_YERI", "SATIS_KAR_MERKEZI", "DEFTERIKEBIR_HESABI",
                 "TUTAR", "PARA_BIRIMI", "PYP"
             ];

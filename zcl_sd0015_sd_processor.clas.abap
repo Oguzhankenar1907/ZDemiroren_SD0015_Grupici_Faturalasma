@@ -15,8 +15,8 @@ CLASS zcl_sd0015_sd_processor DEFINITION
       END OF ty_sd_result.
 
     CONSTANTS:
-      c_scenario_so      TYPE if_com_management=>ty_cscn_id VALUE 'SAP_COM_0109',
-      c_scenario_billing TYPE if_com_management=>ty_cscn_id VALUE 'SAP_COM_0120'.
+      c_scenario TYPE if_com_management=>ty_cscn_id         VALUE 'ZSD0015_SELF_CSCN',
+      c_service  TYPE if_com_management=>ty_cscn_outb_srv_id VALUE 'ZSD0015_SELF_API_REST'.
 
     "! Satış Siparişi oluşturur
     METHODS create_sales_order
@@ -69,8 +69,6 @@ CLASS zcl_sd0015_sd_processor DEFINITION
       END OF ty_bill_resp.
 
     METHODS get_http_client
-      IMPORTING
-        iv_scenario      TYPE if_com_management=>ty_cscn_id
       RETURNING
         VALUE(ro_client) TYPE REF TO if_web_http_client
       RAISING
@@ -117,6 +115,11 @@ CLASS zcl_sd0015_sd_processor IMPLEMENTATION.
     IF rs_result-billing_doc IS INITIAL.
       IF rs_result-message IS INITIAL.
         rs_result-message = |Sipariş ({ rs_result-sales_order }) oluştu fakat fatura yaratılamadı.|.
+      ELSE.
+        rs_result-message = |Sipariş ({ rs_result-sales_order }) oluştu. Fatura: { rs_result-message }|.
+      ENDIF.
+      IF strlen( rs_result-message ) > 250.
+        rs_result-message = rs_result-message(250).
       ENDIF.
       RETURN.
     ENDIF.
@@ -133,7 +136,7 @@ CLASS zcl_sd0015_sd_processor IMPLEMENTATION.
     CLEAR: rv_so_no, ev_message.
 
     TRY.
-        DATA(lo_client) = get_http_client( c_scenario_so ).
+        DATA(lo_client) = get_http_client( ).
 
         " 1. CSRF Token Al
         DATA(lo_csrf_req) = lo_client->get_http_request( ).
@@ -149,23 +152,16 @@ CLASS zcl_sd0015_sd_processor IMPLEMENTATION.
         lo_request->set_header_field( i_name = 'Content-Type' i_value = 'application/json' ).
         lo_request->set_header_field( i_name = 'Accept'       i_value = 'application/json' ).
 
-        " Formatlamalar
-        DATA(lv_qty)   = |{ is_log-miktar NUMBER = USER }|. CONDENSE lv_qty.
-        DATA(lv_price) = |{ is_log-tutar NUMBER = USER }|.  CONDENSE lv_price.
+        " Formatlamalar (JSON standart dot formatı)
+        DATA(lv_qty)   = |{ is_log-miktar NUMBER = RAW }|. CONDENSE lv_qty.
+        REPLACE ALL OCCURRENCES OF ',' IN lv_qty WITH '.'.
+
+        DATA(lv_price) = |{ is_log-tutar NUMBER = RAW }|.  CONDENSE lv_price.
+        REPLACE ALL OCCURRENCES OF ',' IN lv_price WITH '.'.
+
         DATA(lv_date)  = |{ is_log-kayit_tarihi(4) }-{ is_log-kayit_tarihi+4(2) }-{ is_log-kayit_tarihi+6(2) }T00:00:00|.
 
-        " Ölçü birimi uyarlaması (ST/AD -> PC)
-        DATA(lv_uom) = is_log-olcu_birimi.
-        IF lv_uom = 'ST' OR lv_uom = 'AD' OR lv_uom IS INITIAL.
-          lv_uom = 'PC'.
-        ENDIF.
-
-        " Malzeme Grupları (Sisteminizdeki siparişlerde doğrulanan değerler)
-        DATA(lv_mat_grp1) = 'Z01'.
-        DATA(lv_mat_grp4) = 'Z00'.
-        DATA(lv_mat_grp5) = 'Z01'.
-
-        " Sipariş JSON Payload'ı
+        " Sipariş JSON Payload'ı (Spektteki SIPARIS_API tablosuna birebir uygun)
         DATA(lv_body) =
           |\{| &&
           |  "SalesOrderType": "{ is_log-satis_belge_turu }",| &&
@@ -181,13 +177,10 @@ CLASS zcl_sd0015_sd_processor IMPLEMENTATION.
           |      "SalesOrderItem": "10",| &&
           |      "Material": "{ is_log-malzeme }",| &&
           |      "RequestedQuantity": "{ lv_qty }",| &&
-          |      "RequestedQuantityUnit": "{ lv_uom }",| &&
-          |      "ProductionPlant": "{ is_log-kaynak_uy }",| &&
-          |      "ProfitCenter": "{ is_log-satis_kar_merkezi }",| &&
-          |      "AdditionalMaterialGroup1": "{ lv_mat_grp1 }",| &&
-          |      "AdditionalMaterialGroup4": "{ lv_mat_grp4 }",| &&
-          |      "AdditionalMaterialGroup5": "{ lv_mat_grp5 }",| &&
+          |      "RequestedQuantityUnit": "PC",| &&
           |      "WBSElement": "{ is_log-pyp }",| &&
+          |      "ProfitCenter": "{ is_log-satis_kar_merkezi }",| &&
+          |      "ProductionPlant": "{ is_log-kaynak_uy }",| &&
           |      "to_PricingElement": [| &&
           |        \{| &&
           |          "ConditionType": "ZFYT",| &&
@@ -229,28 +222,31 @@ CLASS zcl_sd0015_sd_processor IMPLEMENTATION.
     CLEAR: rv_bill_doc, ev_message.
 
     TRY.
-        DATA(lo_client) = get_http_client( c_scenario_billing ).
+        DATA(lo_client) = get_http_client( ).
 
-        " 1. CSRF Token Al
+        " 1. CSRF Token Al (OData V4 Billing Document)
         DATA(lo_csrf_req) = lo_client->get_http_request( ).
-        lo_csrf_req->set_uri_path( '/sap/opu/odata/sap/API_BILLING_DOCUMENT_SRV/$metadata' ).
+        lo_csrf_req->set_uri_path( '/sap/opu/odata4/sap/api_billingdocument/srvd_a2x/sap/billingdocument/0001/$metadata' ).
         lo_csrf_req->set_header_field( i_name = 'x-csrf-token' i_value = 'fetch' ).
         DATA(lo_csrf_resp) = lo_client->execute( if_web_http_client=>get ).
         DATA(lv_csrf_token) = lo_csrf_resp->get_header_field( 'x-csrf-token' ).
 
-        " 2. Fatura POST İsteği
+        " 2. Fatura POST İsteği (CreateFromSDDocument Action)
         DATA(lo_request) = lo_client->get_http_request( ).
-        lo_request->set_uri_path( '/sap/opu/odata/sap/API_BILLING_DOCUMENT_SRV/A_CreateBillingDocument' ).
+        lo_request->set_uri_path( '/sap/opu/odata4/sap/api_billingdocument/srvd_a2x/sap/billingdocument/0001/BillingDocument/SAP__self.CreateFromSDDocument' ).
         lo_request->set_header_field( i_name = 'x-csrf-token' i_value = lv_csrf_token ).
         lo_request->set_header_field( i_name = 'Content-Type' i_value = 'application/json' ).
         lo_request->set_header_field( i_name = 'Accept'       i_value = 'application/json' ).
 
         DATA(lv_so_padded) = |{ iv_sales_order ALPHA = IN }|.
+
         DATA(lv_body) =
           |\{| &&
-          |  "ReferenceDocument": "{ lv_so_padded }",| &&
-          |  "ReferenceDocumentCategory": "C",| &&
-          |  "BillingDocumentType": "F2"| &&
+          |  "_Reference": [| &&
+          |    \{| &&
+          |      "SDDocument": "{ lv_so_padded }"| &&
+          |    \}| &&
+          |  ]| &&
           |\}|.
 
         lo_request->set_text( lv_body ).
@@ -260,9 +256,18 @@ CLASS zcl_sd0015_sd_processor IMPLEMENTATION.
         DATA(lv_resp_body) = lo_response->get_text( ).
 
         IF lv_status = 201 OR lv_status = 200.
-          DATA ls_bill_resp TYPE ty_bill_resp.
-          xco_cp_json=>data->from_string( lv_resp_body )->write_to( REF #( ls_bill_resp ) ).
-          rv_bill_doc = |{ ls_bill_resp-d-billingdocument ALPHA = IN }|.
+          " BillingDocument değerini yanıttan çek
+          IF lv_resp_body CS '"BillingDocument"'.
+            DATA(lv_after_bd) = substring_after( val = lv_resp_body sub = '"BillingDocument"' ).
+            SPLIT lv_after_bd AT '"' INTO DATA(lv_b1) DATA(lv_b2) DATA(lv_b3).
+            IF lv_b2 IS NOT INITIAL.
+              rv_bill_doc = |{ lv_b2 ALPHA = IN }|.
+            ENDIF.
+          ENDIF.
+
+          IF rv_bill_doc IS INITIAL.
+            ev_message = 'Fatura oluşturuldu fakat belge numarası okunamadı.'.
+          ENDIF.
         ELSE.
           ev_message = extract_error_message( lv_resp_body ).
           IF ev_message IS INITIAL.
@@ -281,11 +286,25 @@ CLASS zcl_sd0015_sd_processor IMPLEMENTATION.
 
   METHOD get_accounting_document.
     DATA(lv_bill_doc_padded) = |{ iv_billing_doc ALPHA = IN }|.
+    DATA(lv_bill_doc_raw)    = |{ iv_billing_doc ALPHA = OUT }|.
+    DATA(lv_like)            = |%{ lv_bill_doc_raw }%|.
 
+    " 1. Öncelik: I_BillingDocument üzerinden oku
     SELECT SINGLE AccountingDocument
       FROM I_BillingDocument
       WHERE BillingDocument = @lv_bill_doc_padded
       INTO @rv_acc_doc.
+
+    " 2. Öncelik: I_JournalEntry (BKPF) referans VBRK üzerinden oku
+    IF rv_acc_doc IS INITIAL.
+      SELECT SINGLE AccountingDocument
+        FROM I_JournalEntry
+        WHERE ReferenceDocumentType     = 'VBRK'
+          AND ( OriginalReferenceDocument = @lv_bill_doc_padded
+             OR OriginalReferenceDocument = @lv_bill_doc_raw
+             OR OriginalReferenceDocument LIKE @lv_like )
+        INTO @rv_acc_doc.
+    ENDIF.
   ENDMETHOD.
 
 
@@ -307,9 +326,9 @@ CLASS zcl_sd0015_sd_processor IMPLEMENTATION.
     " 2. JSON kontrolü: "value" : "HATA METNİ"
     IF iv_body CS '"value"'.
       DATA(lv_after_val) = substring_after( val = iv_body sub = '"value"' ).
-      SPLIT lv_after_val AT '"' INTO DATA(lv_d1) DATA(lv_d2) DATA(lv_val_txt) DATA(lv_rest).
-      IF lv_val_txt IS NOT INITIAL.
-        rv_msg = lv_val_txt.
+      SPLIT lv_after_val AT '"' INTO DATA(lv_d1) DATA(lv_d2) DATA(lv_d3).
+      IF lv_d2 IS NOT INITIAL.
+        rv_msg = lv_d2.
         RETURN.
       ENDIF.
     ENDIF.
@@ -317,10 +336,18 @@ CLASS zcl_sd0015_sd_processor IMPLEMENTATION.
     " 3. JSON kontrolü: "message" : "HATA METNİ"
     IF iv_body CS '"message"'.
       DATA(lv_after_msg) = substring_after( val = iv_body sub = '"message"' ).
-      SPLIT lv_after_msg AT '"' INTO DATA(lv_m1) DATA(lv_m2) DATA(lv_msg_txt) DATA(lv_mrest).
-      IF lv_msg_txt IS NOT INITIAL.
-        rv_msg = lv_msg_txt.
+      SPLIT lv_after_msg AT '"' INTO DATA(lv_m1) DATA(lv_m2) DATA(lv_m3).
+      IF lv_m2 IS NOT INITIAL.
+        rv_msg = lv_m2.
         RETURN.
+      ENDIF.
+    ENDIF.
+
+    " 4. Fallback: Body'nin kendisi (eğer 200 karakterden kısaysa veya ilk kısmı)
+    IF iv_body IS NOT INITIAL.
+      rv_msg = iv_body.
+      IF strlen( rv_msg ) > 200.
+        rv_msg = rv_msg(200).
       ENDIF.
     ENDIF.
   ENDMETHOD.
@@ -328,7 +355,9 @@ CLASS zcl_sd0015_sd_processor IMPLEMENTATION.
 
   METHOD get_http_client.
     DATA(lo_dest) = cl_http_destination_provider=>create_by_comm_arrangement(
-      comm_scenario = iv_scenario
+      comm_scenario  = c_scenario
+      service_id     = c_service
+      comm_system_id = 'ZCS_INTEGRATION_SYSTEM_OUT'
     ).
 
     ro_client = cl_web_http_client_manager=>create_by_http_destination( lo_dest ).

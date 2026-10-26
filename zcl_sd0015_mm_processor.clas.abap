@@ -14,8 +14,8 @@ CLASS zcl_sd0015_mm_processor DEFINITION
       END OF ty_mm_result.
 
     CONSTANTS:
-      c_scenario_po      TYPE if_com_management=>ty_cscn_id VALUE 'SAP_COM_0053',
-      c_scenario_invoice TYPE if_com_management=>ty_cscn_id VALUE 'SAP_COM_0057'.
+      c_scenario TYPE if_com_management=>ty_cscn_id         VALUE 'ZSD0015_SELF_CSCN',
+      c_service  TYPE if_com_management=>ty_cscn_outb_srv_id VALUE 'ZSD0015_SELF_API_REST'.
 
     "! Satınalma Siparişi (SAS) oluşturur (OData V4)
     METHODS create_purchase_order
@@ -61,8 +61,6 @@ CLASS zcl_sd0015_mm_processor DEFINITION
       END OF ty_inv_resp.
 
     METHODS get_http_client
-      IMPORTING
-        iv_scenario      TYPE if_com_management=>ty_cscn_id
       RETURNING
         VALUE(ro_client) TYPE REF TO if_web_http_client
       RAISING
@@ -110,6 +108,11 @@ CLASS zcl_sd0015_mm_processor IMPLEMENTATION.
     IF rs_result-supplier_invoice IS INITIAL.
       IF rs_result-message IS INITIAL.
         rs_result-message = |SAS ({ rs_result-purchase_order }) oluştu fakat fatura yaratılamadı.|.
+      ELSE.
+        rs_result-message = |SAS ({ rs_result-purchase_order }) oluştu. Fatura: { rs_result-message }|.
+      ENDIF.
+      IF strlen( rs_result-message ) > 250.
+        rs_result-message = rs_result-message(250).
       ENDIF.
       RETURN.
     ENDIF.
@@ -123,7 +126,7 @@ CLASS zcl_sd0015_mm_processor IMPLEMENTATION.
     CLEAR: rv_po_no, ev_message.
 
     TRY.
-        DATA(lo_client) = get_http_client( c_scenario_po ).
+        DATA(lo_client) = get_http_client( ).
 
         " 1. CSRF Token Al (OData V4)
         DATA(lo_csrf_req) = lo_client->get_http_request( ).
@@ -139,8 +142,12 @@ CLASS zcl_sd0015_mm_processor IMPLEMENTATION.
         lo_request->set_header_field( i_name = 'Content-Type' i_value = 'application/json' ).
         lo_request->set_header_field( i_name = 'Accept'       i_value = 'application/json' ).
 
-        DATA(lv_qty)   = |{ is_log-miktar NUMBER = USER }|. CONDENSE lv_qty.
-        DATA(lv_price) = |{ is_log-tutar NUMBER = USER }|.  CONDENSE lv_price.
+        DATA(lv_qty)   = |{ is_log-miktar NUMBER = RAW }|. CONDENSE lv_qty.
+        REPLACE ALL OCCURRENCES OF ',' IN lv_qty WITH '.'.
+
+        DATA(lv_price) = |{ is_log-tutar NUMBER = RAW }|.  CONDENSE lv_price.
+        REPLACE ALL OCCURRENCES OF ',' IN lv_price WITH '.'.
+
         DATA(lv_date)  = |{ is_log-kayit_tarihi(4) }-{ is_log-kayit_tarihi+4(2) }-{ is_log-kayit_tarihi+6(2) }|.
 
         " Spektteki SAS JSON Payload'ı
@@ -159,8 +166,6 @@ CLASS zcl_sd0015_mm_processor IMPLEMENTATION.
           |      "AccountAssignmentCategory": "K",| &&
           |      "OrderQuantity": { lv_qty },| &&
           |      "Plant": "{ is_log-hedef_uy }",| &&
-          |      "OrderPriceUnit": "ST",| &&
-          |      "PurchaseOrderQuantityUnit": "ST",| &&
           |      "DocumentCurrency": "{ is_log-para_birimi }",| &&
           |      "NetPriceAmount": { lv_price },| &&
           |      "GoodsReceiptIsNonValuated": true,| &&
@@ -174,7 +179,8 @@ CLASS zcl_sd0015_mm_processor IMPLEMENTATION.
           |      "_PurOrdAccountAssignment": [| &&
           |        \{| &&
           |          "AccountAssignmentNumber": "1",| &&
-          |          "CostCenter": "{ is_log-satinalma_masraf_yeri }"| &&
+          |          "CostCenter": "{ is_log-satinalma_masraf_yeri }",| &&
+          |          "GLAccount": "{ is_log-defterikebir_hesabi }"| &&
           |        \}| &&
           |      ]| &&
           |    \}| &&
@@ -211,7 +217,7 @@ CLASS zcl_sd0015_mm_processor IMPLEMENTATION.
     CLEAR: rv_inv_no, ev_message.
 
     TRY.
-        DATA(lo_client) = get_http_client( c_scenario_invoice ).
+        DATA(lo_client) = get_http_client( ).
 
         " 1. CSRF Token Al (OData V2)
         DATA(lo_csrf_req) = lo_client->get_http_request( ).
@@ -228,11 +234,13 @@ CLASS zcl_sd0015_mm_processor IMPLEMENTATION.
         lo_request->set_header_field( i_name = 'Accept'       i_value = 'application/json' ).
 
         DATA(lv_po_padded) = |{ iv_po_no ALPHA = IN }|.
-        DATA(lv_qty)   = |{ is_log-miktar NUMBER = USER }|. CONDENSE lv_qty.
+        DATA(lv_qty)   = |{ is_log-miktar NUMBER = RAW }|. CONDENSE lv_qty.
+        REPLACE ALL OCCURRENCES OF ',' IN lv_qty WITH '.'.
 
         " Kalem tutarı = Miktar * Tutar
         DATA(lv_item_amount_val) = is_log-miktar * is_log-tutar.
-        DATA(lv_item_amount) = |{ lv_item_amount_val NUMBER = USER }|. CONDENSE lv_item_amount.
+        DATA(lv_item_amount) = |{ lv_item_amount_val NUMBER = RAW }|. CONDENSE lv_item_amount.
+        REPLACE ALL OCCURRENCES OF ',' IN lv_item_amount WITH '.'.
 
         DATA(lv_date) = |{ is_log-kayit_tarihi(4) }-{ is_log-kayit_tarihi+4(2) }-{ is_log-kayit_tarihi+6(2) }T00:00:00|.
 
@@ -261,8 +269,7 @@ CLASS zcl_sd0015_mm_processor IMPLEMENTATION.
           |      "TaxCode": "IC",| &&
           |      "DocumentCurrency": "{ is_log-para_birimi }",| &&
           |      "SupplierInvoiceItemAmount": "{ lv_item_amount }",| &&
-          |      "QuantityInPurchaseOrderUnit": "{ lv_qty }",| &&
-          |      "PurchaseOrderQuantityUnit": "ST"| &&
+          |      "QuantityInPurchaseOrderUnit": "{ lv_qty }"| &&
           |    \}| &&
           |  ]| &&
           |\}|.
@@ -311,9 +318,9 @@ CLASS zcl_sd0015_mm_processor IMPLEMENTATION.
     " 2. JSON kontrolü: "value" : "HATA METNİ"
     IF iv_body CS '"value"'.
       DATA(lv_after_val) = substring_after( val = iv_body sub = '"value"' ).
-      SPLIT lv_after_val AT '"' INTO DATA(lv_d1) DATA(lv_d2) DATA(lv_val_txt) DATA(lv_rest).
-      IF lv_val_txt IS NOT INITIAL.
-        rv_msg = lv_val_txt.
+      SPLIT lv_after_val AT '"' INTO DATA(lv_d1) DATA(lv_d2) DATA(lv_d3).
+      IF lv_d2 IS NOT INITIAL.
+        rv_msg = lv_d2.
         RETURN.
       ENDIF.
     ENDIF.
@@ -321,10 +328,18 @@ CLASS zcl_sd0015_mm_processor IMPLEMENTATION.
     " 3. JSON kontrolü: "message" : "HATA METNİ"
     IF iv_body CS '"message"'.
       DATA(lv_after_msg) = substring_after( val = iv_body sub = '"message"' ).
-      SPLIT lv_after_msg AT '"' INTO DATA(lv_m1) DATA(lv_m2) DATA(lv_msg_txt) DATA(lv_mrest).
-      IF lv_msg_txt IS NOT INITIAL.
-        rv_msg = lv_msg_txt.
+      SPLIT lv_after_msg AT '"' INTO DATA(lv_m1) DATA(lv_m2) DATA(lv_m3).
+      IF lv_m2 IS NOT INITIAL.
+        rv_msg = lv_m2.
         RETURN.
+      ENDIF.
+    ENDIF.
+
+    " 4. Fallback: Body'nin ilk kısmı
+    IF iv_body IS NOT INITIAL.
+      rv_msg = iv_body.
+      IF strlen( rv_msg ) > 200.
+        rv_msg = rv_msg(200).
       ENDIF.
     ENDIF.
   ENDMETHOD.
@@ -332,7 +347,9 @@ CLASS zcl_sd0015_mm_processor IMPLEMENTATION.
 
   METHOD get_http_client.
     DATA(lo_dest) = cl_http_destination_provider=>create_by_comm_arrangement(
-      comm_scenario = iv_scenario
+      comm_scenario  = c_scenario
+      service_id     = c_service
+      comm_system_id = 'ZCS_INTEGRATION_SYSTEM_OUT'
     ).
 
     ro_client = cl_web_http_client_manager=>create_by_http_destination( lo_dest ).

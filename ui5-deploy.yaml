@@ -1,0 +1,25 @@
+# yaml-language-server: $schema=https://sap.github.io/ui5-tooling/schema/ui5.yaml.json
+
+specVersion: "4.0"
+metadata:
+  name: com.demiroren.golive.zsd0015grupicifatura
+type: application
+builder:
+  resources:
+    excludes:
+      - /test/**
+      - /localService/**
+  customTasks:
+    - name: deploy-to-abap
+      afterTask: generateCachebusterInfo
+      configuration:
+        target:
+          url: https://my440403-api.s4hana.cloud.sap
+          client: "080"
+          authenticationType: reentranceTicket # SAML support for vscode
+        app:
+          name: Z_SD0015_FATURA
+          package: ZSD
+          transport: HMXK900367
+        exclude:
+          - /test/
