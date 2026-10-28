@@ -1,0 +1,237 @@
+<core:FragmentDefinition
+    xmlns="sap.m"
+    xmlns:core="sap.ui.core"
+    xmlns:form="sap.ui.layout.form"
+    xmlns:layout="sap.ui.layout">
+    <Dialog
+        id="rowDetailDialog"
+        title="Kayıt Detayları (Sıra No: {detailModel>/SiraNo})"
+        icon="sap-icon://inspection"
+        contentWidth="56rem"
+        contentHeight="38rem"
+        resizable="true"
+        draggable="true">
+        <customHeader>
+            <Bar>
+                <contentLeft>
+                    <core:Icon src="sap-icon://document-text" class="sapUiTinyMarginBegin"/>
+                    <Title text="Kayıt Detayı — Sıra No: {detailModel>/SiraNo}" titleStyle="H5"/>
+                </contentLeft>
+                <contentRight>
+                    <Button
+                        icon="sap-icon://copy"
+                        text="Bilgileri Kopyala"
+                        tooltip="Bu kaydın tüm alanlarını panoya kopyala"
+                        press=".onCopyRowDetails"/>
+                </contentRight>
+            </Bar>
+        </customHeader>
+        <content>
+            <VBox class="sapUiSmallMargin">
+                <!-- Üst Özet Kartı -->
+                <HBox alignItems="Center" justifyContent="SpaceBetween" class="detailSummaryBox sapUiSmallMarginBottom">
+                    <HBox alignItems="Center">
+                        <core:Icon src="sap-icon://product" size="2rem" color="#0854a0" class="sapUiSmallMarginEnd"/>
+                        <VBox>
+                            <Text text="{detailModel>/Malzeme}" class="sapUiBoldText detailProductTitle"/>
+                            <Text text="Kayıt Tarihi: {detailModel>/KayitTarihi}"/>
+                        </VBox>
+                    </HBox>
+                    <HBox alignItems="Center">
+                        <VBox class="sapUiMediumMarginEnd" alignItems="End">
+                            <Text text="Miktar / Tutar" class="detailMutedText"/>
+                            <Text text="{detailModel>/Miktar} PC  •  {detailModel>/Tutar} {detailModel>/ParaBirimi}" class="sapUiBoldText"/>
+                        </VBox>
+                        <VBox class="sapUiTinyMarginEnd" alignItems="Center">
+                            <Text text="SD Durumu" class="detailMutedText"/>
+                            <ObjectStatus
+                                text="{= ${detailModel>/SdStatus} ? ${detailModel>/SdStatus} : 'Bekliyor'}"
+                                state="{= ${detailModel>/SdStatus} === 'BAŞARILI' ? 'Success' : (${detailModel>/SdStatus} === 'HATA' ? 'Error' : 'None')}"
+                                icon="{= ${detailModel>/SdStatus} === 'BAŞARILI' ? 'sap-icon://sys-enter-2' : (${detailModel>/SdStatus} === 'HATA' ? 'sap-icon://error' : 'sap-icon://pending')}"/>
+                        </VBox>
+                        <VBox alignItems="Center">
+                            <Text text="MM Durumu" class="detailMutedText"/>
+                            <ObjectStatus
+                                text="{= ${detailModel>/MmStatus} ? ${detailModel>/MmStatus} : 'Bekliyor'}"
+                                state="{= ${detailModel>/MmStatus} === 'BAŞARILI' ? 'Success' : (${detailModel>/MmStatus} === 'HATA' ? 'Error' : 'None')}"
+                                icon="{= ${detailModel>/MmStatus} === 'BAŞARILI' ? 'sap-icon://sys-enter-2' : (${detailModel>/MmStatus} === 'HATA' ? 'sap-icon://error' : 'sap-icon://pending')}"/>
+                        </VBox>
+                    </HBox>
+                </HBox>
+
+                <!-- Detay Sekmeleri -->
+                <IconTabBar id="detailTabBar" expanded="true" applyContentPadding="false" class="sapUiNoContentPadding">
+                    <items>
+                        <!-- 1. GENEL & MALZEME -->
+                        <IconTabFilter text="Genel Bilgiler" icon="sap-icon://activity-items" key="general">
+                            <form:SimpleForm
+                                layout="ResponsiveGridLayout"
+                                labelSpanXL="4" labelSpanL="4" labelSpanM="4" labelSpanS="12"
+                                columnsXL="2" columnsL="2" columnsM="2"
+                                editable="false"
+                                class="sapUiSmallMarginTop">
+                                <form:content>
+                                    <core:Title text="Şirket ve Organizasyon"/>
+                                    <Label text="Sıra No"/>
+                                    <Text text="{detailModel>/SiraNo}"/>
+
+                                    <Label text="Kaynak Şirket"/>
+                                    <Text text="{detailModel>/KaynakSirket}"/>
+
+                                    <Label text="Kaynak Üretim Yeri"/>
+                                    <Text text="{detailModel>/KaynakUy}"/>
+
+                                    <Label text="Hedef Şirket"/>
+                                    <Text text="{detailModel>/HedefSirket}"/>
+
+                                    <Label text="Hedef Üretim Yeri"/>
+                                    <Text text="{detailModel>/HedefUy}"/>
+
+                                    <Label text="Satınalma Grubu"/>
+                                    <Text text="{detailModel>/SatinalmaGrubu}"/>
+
+                                    <core:Title text="Malzeme ve Finansal Değerler"/>
+                                    <Label text="Malzeme"/>
+                                    <Text text="{detailModel>/Malzeme}"/>
+
+                                    <Label text="Miktar"/>
+                                    <Text text="{detailModel>/Miktar}"/>
+
+                                    <Label text="Net Tutar"/>
+                                    <Text text="{detailModel>/Tutar} {detailModel>/ParaBirimi}"/>
+
+                                    <Label text="Kayıt Tarihi"/>
+                                    <Text text="{detailModel>/KayitTarihi}"/>
+                                </form:content>
+                            </form:SimpleForm>
+                        </IconTabFilter>
+
+                        <!-- 2. SATIŞ / SD SÜRECİ -->
+                        <IconTabFilter text="Satış (SD) Süreci" icon="sap-icon://sales-order" key="sd">
+                            <VBox class="sapUiSmallMargin">
+                                <!-- Mesaj Banner -->
+                                <MessageStrip
+                                    text="{= ${detailModel>/SdMessage} ? ${detailModel>/SdMessage} : 'Henüz işlem yapılmadı.'}"
+                                    type="{= ${detailModel>/SdStatus} === 'BAŞARILI' ? 'Success' : (${detailModel>/SdStatus} === 'HATA' ? 'Error' : 'Information')}"
+                                    showIcon="true"
+                                    class="sapUiSmallMarginBottom"/>
+
+                                <form:SimpleForm
+                                    layout="ResponsiveGridLayout"
+                                    labelSpanXL="4" labelSpanL="4" labelSpanM="4" labelSpanS="12"
+                                    columnsXL="2" columnsL="2" columnsM="2"
+                                    editable="false">
+                                    <form:content>
+                                        <core:Title text="Satış Yapısı &amp; Muhasebe"/>
+                                        <Label text="Satış Organizasyonu"/>
+                                        <Text text="{detailModel>/SatisOrg}"/>
+
+                                        <Label text="Dağıtım Kanalı"/>
+                                        <Text text="{detailModel>/DagitimKanali}"/>
+
+                                        <Label text="Satış Belge Türü"/>
+                                        <Text text="{detailModel>/SatisBelgeTuru}"/>
+
+                                        <Label text="Satış PYP (WBS)"/>
+                                        <Text text="{detailModel>/Pyp}"/>
+
+                                        <Label text="Satış Kâr Merkezi"/>
+                                        <Text text="{detailModel>/SatisKarMerkezi}"/>
+
+                                        <core:Title text="Oluşturulan Belgeler"/>
+                                        <Label text="Satış Sipariş No"/>
+                                        <Text text="{= ${detailModel>/SatisBelgesi} ? ${detailModel>/SatisBelgesi} : '—' }" class="sapUiBoldText"/>
+
+                                        <Label text="Satış Fatura No"/>
+                                        <Text text="{= ${detailModel>/SatisFaturasi} ? ${detailModel>/SatisFaturasi} : '—' }" class="sapUiBoldText"/>
+
+                                        <Label text="Muhasebe Belge No"/>
+                                        <Text text="{= ${detailModel>/SatisMuhasebeBelgesi} ? ${detailModel>/SatisMuhasebeBelgesi} : '—' }" class="sapUiBoldText"/>
+
+                                        <Label text="SD İşlem Durumu"/>
+                                        <Text text="{detailModel>/SdStatus}"/>
+                                    </form:content>
+                                </form:SimpleForm>
+                            </VBox>
+                        </IconTabFilter>
+
+                        <!-- 3. SATINALMA / MM SÜRECİ -->
+                        <IconTabFilter text="Satınalma (MM) Süreci" icon="sap-icon://supplier" key="mm">
+                            <VBox class="sapUiSmallMargin">
+                                <!-- Mesaj Banner -->
+                                <MessageStrip
+                                    text="{= ${detailModel>/MmMessage} ? ${detailModel>/MmMessage} : 'Henüz işlem yapılmadı.'}"
+                                    type="{= ${detailModel>/MmStatus} === 'BAŞARILI' ? 'Success' : (${detailModel>/MmStatus} === 'HATA' ? 'Error' : 'Information')}"
+                                    showIcon="true"
+                                    class="sapUiSmallMarginBottom"/>
+
+                                <form:SimpleForm
+                                    layout="ResponsiveGridLayout"
+                                    labelSpanXL="4" labelSpanL="4" labelSpanM="4" labelSpanS="12"
+                                    columnsXL="2" columnsL="2" columnsM="2"
+                                    editable="false">
+                                    <form:content>
+                                        <core:Title text="Satınalma Hesap Tayini"/>
+                                        <Label text="Hesap Tayin Tipi"/>
+                                        <Text text="P (Proje / PYP Tayini)"/>
+
+                                        <Label text="Satınalma PYP (WBS)"/>
+                                        <Text text="{detailModel>/SatinalmaPyp}" class="sapUiBoldText"/>
+
+                                        <Label text="Defterikebir Hesabı"/>
+                                        <Text text="{detailModel>/DefterikebirHesabi}"/>
+
+                                        <Label text="Satınalma Grubu"/>
+                                        <Text text="{detailModel>/SatinalmaGrubu}"/>
+
+                                        <core:Title text="Oluşturulan Belgeler"/>
+                                        <Label text="Satınalma Siparişi (SAS)"/>
+                                        <Text text="{= ${detailModel>/SatinalmaBelgesi} ? ${detailModel>/SatinalmaBelgesi} : '—' }" class="sapUiBoldText"/>
+
+                                        <Label text="Satınalma Faturası"/>
+                                        <Text text="{= ${detailModel>/SatinalmaFaturasi} ? ${detailModel>/SatinalmaFaturasi} : '—' }" class="sapUiBoldText"/>
+
+                                        <Label text="MM İşlem Durumu"/>
+                                        <Text text="{detailModel>/MmStatus}"/>
+                                    </form:content>
+                                </form:SimpleForm>
+                            </VBox>
+                        </IconTabFilter>
+
+                        <!-- 4. DENETİM & SİSTEM -->
+                        <IconTabFilter text="Sistem Bilgileri" icon="sap-icon://history" key="audit">
+                            <form:SimpleForm
+                                layout="ResponsiveGridLayout"
+                                labelSpanXL="4" labelSpanL="4" labelSpanM="4" labelSpanS="12"
+                                columnsXL="2" columnsL="2" columnsM="2"
+                                editable="false"
+                                class="sapUiSmallMarginTop">
+                                <form:content>
+                                    <core:Title text="Kayıt Tarihçesi"/>
+                                    <Label text="Oluşturan Kullanıcı"/>
+                                    <Text text="{detailModel>/LocalCreatedBy}"/>
+
+                                    <Label text="Oluşturulma Zamanı"/>
+                                    <Text text="{detailModel>/LocalCreatedAt}"/>
+
+                                    <core:Title text="Son Değişiklik"/>
+                                    <Label text="Değiştiren Kullanıcı"/>
+                                    <Text text="{detailModel>/LocalLastChangedBy}"/>
+
+                                    <Label text="Son Değiştirilme Zamanı"/>
+                                    <Text text="{detailModel>/LocalLastChangedAt}"/>
+                                </form:content>
+                            </form:SimpleForm>
+                        </IconTabFilter>
+                    </items>
+                </IconTabBar>
+            </VBox>
+        </content>
+        <beginButton>
+            <Button
+                text="Kapat"
+                type="Emphasized"
+                press=".onCloseDetailDialog"/>
+        </beginButton>
+    </Dialog>
+</core:FragmentDefinition>

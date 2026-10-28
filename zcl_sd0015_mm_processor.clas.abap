@@ -150,6 +150,12 @@ CLASS zcl_sd0015_mm_processor IMPLEMENTATION.
 
         DATA(lv_date)  = |{ is_log-kayit_tarihi(4) }-{ is_log-kayit_tarihi+4(2) }-{ is_log-kayit_tarihi+6(2) }|.
 
+        DATA(lv_gl_acc) = |{ is_log-defterikebir_hesabi ALPHA = IN }|.
+        CONDENSE lv_gl_acc.
+
+        DATA(lv_satinalma_pyp) = |{ is_log-satinalma_pyp }|.
+        CONDENSE lv_satinalma_pyp.
+
         " Spektteki SAS JSON Payload'ı
         DATA(lv_body) =
           |\{| &&
@@ -163,9 +169,11 @@ CLASS zcl_sd0015_mm_processor IMPLEMENTATION.
           |    \{| &&
           |      "PurchaseOrderItem": "10",| &&
           |      "Material": "{ is_log-malzeme }",| &&
-          |      "AccountAssignmentCategory": "K",| &&
+          |      "AccountAssignmentCategory": "P",| &&
           |      "OrderQuantity": { lv_qty },| &&
           |      "Plant": "{ is_log-hedef_uy }",| &&
+          |      "OrderPriceUnit": "PC",| &&
+          |      "PurchaseOrderQuantityUnit": "PC",| &&
           |      "DocumentCurrency": "{ is_log-para_birimi }",| &&
           |      "NetPriceAmount": { lv_price },| &&
           |      "GoodsReceiptIsNonValuated": true,| &&
@@ -179,8 +187,8 @@ CLASS zcl_sd0015_mm_processor IMPLEMENTATION.
           |      "_PurOrdAccountAssignment": [| &&
           |        \{| &&
           |          "AccountAssignmentNumber": "1",| &&
-          |          "CostCenter": "{ is_log-satinalma_masraf_yeri }",| &&
-          |          "GLAccount": "{ is_log-defterikebir_hesabi }"| &&
+          |          "WBSElementExternalID": "{ lv_satinalma_pyp }",| &&
+          |          "GLAccount": "{ lv_gl_acc }"| &&
           |        \}| &&
           |      ]| &&
           |    \}| &&

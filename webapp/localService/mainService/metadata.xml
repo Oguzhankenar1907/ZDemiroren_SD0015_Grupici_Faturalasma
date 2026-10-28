@@ -74,7 +74,7 @@
                 <Property Name="Malzeme" Type="Edm.String" Nullable="false" MaxLength="40"/>
                 <Property Name="Miktar" Type="Edm.Decimal" Nullable="false" Precision="13" Scale="3"/>
                 <Property Name="OlcuBirimi" Type="Edm.String" Nullable="false" MaxLength="3"/>
-                <Property Name="SatinalmaMasrafYeri" Type="Edm.String" Nullable="false" MaxLength="10"/>
+                <Property Name="SatinalmaPyp" Type="Edm.String" Nullable="false" MaxLength="24"/>
                 <Property Name="SatisKarMerkezi" Type="Edm.String" Nullable="false" MaxLength="10"/>
                 <Property Name="DefterikebirHesabi" Type="Edm.String" Nullable="false" MaxLength="10"/>
                 <Property Name="Tutar" Type="Edm.Decimal" Nullable="false" Precision="15" Scale="variable"/>
@@ -252,7 +252,7 @@
                             <PropertyValue Property="Value" Path="Miktar"/>
                         </Record>
                         <Record Type="SAP__UI.DataField">
-                            <PropertyValue Property="Value" Path="SatinalmaMasrafYeri"/>
+                            <PropertyValue Property="Value" Path="SatinalmaPyp"/>
                         </Record>
                         <Record Type="SAP__UI.DataField">
                             <PropertyValue Property="Value" Path="SatisKarMerkezi"/>
@@ -366,8 +366,8 @@
                             <PropertyValue Property="Value" Path="Miktar"/>
                         </Record>
                         <Record Type="SAP__UI.DataField">
-                            <PropertyValue Property="Label" String="Satınalma Masraf Yeri"/>
-                            <PropertyValue Property="Value" Path="SatinalmaMasrafYeri"/>
+                            <PropertyValue Property="Label" String="Satınalma PYP"/>
+                            <PropertyValue Property="Value" Path="SatinalmaPyp"/>
                         </Record>
                         <Record Type="SAP__UI.DataField">
                             <PropertyValue Property="Label" String="Satış Kâr Merkezi"/>
@@ -429,7 +429,7 @@
                         <PropertyPath>KaynakSirket</PropertyPath>
                         <PropertyPath>HedefSirket</PropertyPath>
                         <PropertyPath>KayitTarihi</PropertyPath>
-                        <PropertyPath>SatinalmaMasrafYeri</PropertyPath>
+                        <PropertyPath>SatinalmaPyp</PropertyPath>
                         <PropertyPath>SatisKarMerkezi</PropertyPath>
                         <PropertyPath>Pyp</PropertyPath>
                     </Collection>

@@ -43,8 +43,8 @@
                             <DateRangeSelection id="filterKayitTarihi" width="14rem" displayFormat="yyyy-MM-dd" placeholder=" "/>
                         </VBox>
                         <VBox class="sapUiTinyMarginEnd sapUiTinyMarginBottom">
-                            <Label text="Satınalma Masraf Yeri"/>
-                            <Input id="filterMasrafYeri" width="9rem"/>
+                            <Label text="Satınalma PYP"/>
+                            <Input id="filterMasrafYeri" width="9rem" placeholder="Satınalma PYP"/>
                         </VBox>
                         <VBox class="sapUiTinyMarginEnd sapUiTinyMarginBottom">
                             <Label text="Satış Kâr Merkezi"/>
@@ -184,11 +184,12 @@
                         sticky="ColumnHeaders"
                         width="180rem"
                         updateFinished=".onTableUpdateFinished"
+                        itemPress=".onRowDetailPress"
                         noDataText="Kayıt bulunamadı. Filtreleri güncelleyin veya Excel'den yeni kayıt yükleyin.">
 
                     <!-- ALV Sütunları (Spektteki 24 Alanın Birebir Tamamı) -->
                     <columns>
-                        <Column width="5.5rem"><Text text="Sıra No"/></Column>
+                        <Column width="6rem" styleClass="stickySiraNoCol"><Text text="Sıra No"/></Column>
                         <Column width="6.5rem"><Text text="Kaynak Şirket"/></Column>
                         <Column width="6.5rem"><Text text="Kaynak ÜY"/></Column>
                         <Column width="6.5rem"><Text text="Satınalma Grubu"/></Column>
@@ -200,7 +201,7 @@
                         <Column width="7.5rem"><Text text="Kayıt Tarihi"/></Column>
                         <Column width="8rem"><Text text="Malzeme"/></Column>
                         <Column width="6rem" hAlign="End"><Text text="Miktar"/></Column>
-                        <Column width="8rem"><Text text="Satınalma MY"/></Column>
+                        <Column width="8rem"><Text text="Satınalma PYP"/></Column>
                         <Column width="8rem"><Text text="Satış KM"/></Column>
                         <Column width="8rem"><Text text="Defterikebir"/></Column>
                         <Column width="7.5rem" hAlign="End"><Text text="Tutar"/></Column>
@@ -217,10 +218,14 @@
 
                     <!-- Tablo Satır Hücreleri -->
                     <items>
-                        <ColumnListItem vAlign="Middle">
+                        <ColumnListItem
+                            vAlign="Middle"
+                            type="Navigation"
+                            press=".onRowDetailPress"
+                            tooltip="Detayları görüntülemek için tıklayın">
                             <cells>
                                 <!-- Sıra No -->
-                                <Text text="{SiraNo}" class="sapUiBoldText"/>
+                                <Link text="{SiraNo}" press=".onRowDetailPress" class="sapUiBoldText siraNoLink"/>
 
                                 <!-- Kaynak & Hedef -->
                                 <Text text="{KaynakSirket}"/>
@@ -238,7 +243,7 @@
                                 <!-- Malzeme & Değerler -->
                                 <Text text="{Malzeme}"/>
                                 <Text text="{Miktar}"/>
-                                <Text text="{SatinalmaMasrafYeri}"/>
+                                <Text text="{SatinalmaPyp}"/>
                                 <Text text="{SatisKarMerkezi}"/>
                                 <Text text="{DefterikebirHesabi}"/>
                                 <Text text="{Tutar}"/>

@@ -30,13 +30,6 @@
                         type="Ghost"/>
                 </HBox>
 
-                <MessageStrip
-                    id="uploadMsgStrip"
-                    text="Yüklenecek dosya formatı spekte belirtilen standart sütunları içermelidir. Dosya seçildiğinde önizleme aşağıda listelenecektir."
-                    type="Information"
-                    showIcon="true"
-                    class="sapUiSmallMarginBottom"/>
-
                 <Table
                     id="previewTable"
                     items="{uploadModel>/previewRows}"
@@ -61,7 +54,7 @@
                         <Column width="6rem" hAlign="End"><Text text="Miktar"/></Column>
                         <Column width="6rem" hAlign="End"><Text text="Tutar"/></Column>
                         <Column width="4rem"><Text text="P.B."/></Column>
-                        <Column width="7rem"><Text text="Masraf Yeri"/></Column>
+                        <Column width="7rem"><Text text="Satınalma PYP"/></Column>
                     </columns>
                     <items>
                         <ColumnListItem>
@@ -74,7 +67,7 @@
                                 <Text text="{uploadModel>Miktar}"/>
                                 <Text text="{uploadModel>Tutar}"/>
                                 <Text text="{uploadModel>ParaBirimi}"/>
-                                <Text text="{uploadModel>SatinalmaMasrafYeri}"/>
+                                <Text text="{uploadModel>SatinalmaPyp}"/>
                             </cells>
                         </ColumnListItem>
                     </items>

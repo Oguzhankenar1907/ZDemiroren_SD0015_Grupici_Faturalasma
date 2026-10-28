@@ -78,7 +78,7 @@ sap.ui.define([
                 aFilters.push(new Filter("HedefSirket", FilterOperator.EQ, sHedefSirket));
             }
             if (sMasrafYeri) {
-                aFilters.push(new Filter("SatinalmaMasrafYeri", FilterOperator.Contains, sMasrafYeri));
+                aFilters.push(new Filter("SatinalmaPyp", FilterOperator.Contains, sMasrafYeri));
             }
             if (sKarMerkezi) {
                 aFilters.push(new Filter("SatisKarMerkezi", FilterOperator.Contains, sKarMerkezi));
@@ -282,7 +282,7 @@ sap.ui.define([
                 "Sıra No", "Kaynak Şirket", "Kaynak ÜY", "Satınalma Grubu",
                 "Hedef Şirket", "Hedef ÜY", "Satış Org", "Dağıtım Kanalı",
                 "Satış Belge Türü", "Kayıt Tarihi", "Malzeme", "Miktar",
-                "Satınalma Masraf Yeri", "Satış Kâr Merkezi",
+                "Satınalma PYP", "Satış Kâr Merkezi",
                 "Defterikebir Hesabı", "Tutar", "Para Birimi", "PYP",
                 "Satış Belgesi", "Satış Faturası", "Satış Muhasebe Belgesi",
                 "SD Durumu", "SD Mesajı",
@@ -307,7 +307,7 @@ sap.ui.define([
                     ctx.getProperty("KayitTarihi") || "",
                     ctx.getProperty("Malzeme") || "",
                     ctx.getProperty("Miktar") || "",
-                    ctx.getProperty("SatinalmaMasrafYeri") || "",
+                    ctx.getProperty("SatinalmaPyp") || ctx.getProperty("SatinalmaMasrafYeri") || "",
                     ctx.getProperty("SatisKarMerkezi") || "",
                     ctx.getProperty("DefterikebirHesabi") || "",
                     ctx.getProperty("Tutar") || "",
@@ -405,6 +405,115 @@ sap.ui.define([
         onCloseUploadDialog() {
             if (this._oUploadDialog) {
                 this._oUploadDialog.close();
+            }
+        },
+
+        /* =========================================================== */
+        /* Satır Detay Pop-Up'ı                                        */
+        /* =========================================================== */
+
+        async onRowDetailPress(oEvent) {
+            let oContext = null;
+            const oSource = oEvent.getSource();
+
+            // Eğer tıklanan satır ise (ColumnListItem)
+            if (oSource && oSource.getBindingContext) {
+                oContext = oSource.getBindingContext();
+            }
+
+            // Eğer itemPress eventinden geldiyse (parameter "listItem")
+            if (!oContext && oEvent.getParameter) {
+                const oListItem = oEvent.getParameter("listItem");
+                if (oListItem && oListItem.getBindingContext) {
+                    oContext = oListItem.getBindingContext();
+                }
+            }
+
+            if (!oContext) {
+                return;
+            }
+
+            // İlgili satırı tabloda da seçili hale getir
+            const oTable = this.byId("logTable");
+            let oItemToSelect = null;
+            if (oSource && oSource.isA && oSource.isA("sap.m.ColumnListItem")) {
+                oItemToSelect = oSource;
+            } else if (oEvent.getParameter && oEvent.getParameter("listItem")) {
+                oItemToSelect = oEvent.getParameter("listItem");
+            } else if (oSource && oSource.getParent && oSource.getParent().isA("sap.m.ColumnListItem")) {
+                oItemToSelect = oSource.getParent();
+            }
+
+            if (oTable && oItemToSelect) {
+                oTable.setSelectedItem(oItemToSelect, true);
+            }
+
+            const oRowData = oContext.getObject();
+            await this._openDetailDialog(oRowData);
+        },
+
+        async _openDetailDialog(oRowData) {
+            if (!this._oDetailDialog) {
+                this._oDetailDialog = await Fragment.load({
+                    id: this.getView().getId(),
+                    name: "com.demiroren.golive.zsd0015grupicifatura.view.fragment.RowDetailDialog",
+                    controller: this
+                });
+                this.getView().addDependent(this._oDetailDialog);
+            }
+
+            let oDetailModel = this.getView().getModel("detailModel");
+            if (!oDetailModel) {
+                oDetailModel = new JSONModel();
+                this.getView().setModel(oDetailModel, "detailModel");
+            }
+            oDetailModel.setData(Object.assign({}, oRowData));
+
+            this._oDetailDialog.open();
+        },
+
+        onCloseDetailDialog() {
+            if (this._oDetailDialog) {
+                this._oDetailDialog.close();
+            }
+        },
+
+        onCopyRowDetails() {
+            const oDetailModel = this.getView().getModel("detailModel");
+            if (!oDetailModel) {
+                return;
+            }
+            const oData = oDetailModel.getData();
+            const aLines = [
+                `Sıra No: ${oData.SiraNo || ""}`,
+                `Kaynak Şirket / ÜY: ${oData.KaynakSirket || ""} / ${oData.KaynakUy || ""}`,
+                `Hedef Şirket / ÜY: ${oData.HedefSirket || ""} / ${oData.HedefUy || ""}`,
+                `Satınalma Grubu: ${oData.SatinalmaGrubu || ""}`,
+                `Kayıt Tarihi: ${oData.KayitTarihi || ""}`,
+                `Malzeme: ${oData.Malzeme || ""}`,
+                `Miktar: ${oData.Miktar || ""}`,
+                `Tutar: ${oData.Tutar || ""} ${oData.ParaBirimi || ""}`,
+                `Satış Org / Dağıtım / Belge Türü: ${oData.SatisOrg || ""} / ${oData.DagitimKanali || ""} / ${oData.SatisBelgeTuru || ""}`,
+                `Satış PYP: ${oData.Pyp || ""}`,
+                `Satış Kâr Merkezi: ${oData.SatisKarMerkezi || ""}`,
+                `Satış Sipariş No: ${oData.SatisBelgesi || "Yok"}`,
+                `Satış Fatura No: ${oData.SatisFaturasi || "Yok"}`,
+                `Satış Muhasebe No: ${oData.SatisMuhasebeBelgesi || "Yok"}`,
+                `SD Durum & Mesaj: ${oData.SdStatus || ""} - ${oData.SdMessage || ""}`,
+                `Satınalma PYP: ${oData.SatinalmaPyp || ""}`,
+                `Defterikebir: ${oData.DefterikebirHesabi || ""}`,
+                `Satınalma Sipariş No: ${oData.SatinalmaBelgesi || "Yok"}`,
+                `Satınalma Fatura No: ${oData.SatinalmaFaturasi || "Yok"}`,
+                `MM Durum & Mesaj: ${oData.MmStatus || ""} - ${oData.MmMessage || ""}`
+            ];
+            const sFormatted = aLines.join("\n");
+
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(sFormatted)
+                    .then(() => MessageToast.show("Satır bilgileri panoya kopyalandı!"))
+                    .catch(() => MessageToast.show("Kopyalama tamamlandı."));
+            } else {
+                MessageToast.show("Kayıt bilgileri hazırlandı.");
             }
         },
 
@@ -556,7 +665,8 @@ sap.ui.define([
                 KayitTarihi: sKayitTarihi,
                 Malzeme: getVal(["MALZEME", "MATERIAL"]),
                 Miktar: sMiktar,
-                SatinalmaMasrafYeri: getVal(["SATINALMA_MASRAF_YERI", "MASRAF YERI", "SATINALMA MASRAF YERİ"]),
+                SatinalmaPyp: getVal(["SATINALMA_PYP", "SATINALMA PYP", "SATINALMA_MASRAF_YERI", "MASRAF YERI", "SATINALMA MASRAF YERİ"]),
+                SatinalmaMasrafYeri: getVal(["SATINALMA_PYP", "SATINALMA PYP", "SATINALMA_MASRAF_YERI", "MASRAF YERI", "SATINALMA MASRAF YERİ"]),
                 SatisKarMerkezi: getVal(["SATIS_KAR_MERKEZI", "KAR MERKEZI", "SATIŞ KÂR MERKEZİ"]),
                 DefterikebirHesabi: getVal(["DEFTERIKEBIR_HESABI", "DEFTERIKEBIR HESABI"]),
                 Tutar: sTutar,
@@ -588,7 +698,7 @@ sap.ui.define([
             try {
                 for (const row of aRows) {
                     try {
-                        const oNewContext = oListBinding.create({
+                        const oPayload = {
                             SiraNo: String(row.SiraNo),
                             KaynakSirket: row.KaynakSirket || "",
                             KaynakUy: row.KaynakUy || "",
@@ -601,13 +711,14 @@ sap.ui.define([
                             KayitTarihi: row.KayitTarihi || null,
                             Malzeme: row.Malzeme || "",
                             Miktar: String(row.Miktar || "1"),
-                            SatinalmaMasrafYeri: row.SatinalmaMasrafYeri || "",
+                            SatinalmaPyp: row.SatinalmaPyp || row.SatinalmaMasrafYeri || "",
                             SatisKarMerkezi: row.SatisKarMerkezi || "",
                             DefterikebirHesabi: row.DefterikebirHesabi || "",
                             Tutar: String(row.Tutar || "0"),
                             ParaBirimi: row.ParaBirimi || "TRY",
                             Pyp: row.Pyp || ""
-                        });
+                        };
+                        const oNewContext = oListBinding.create(oPayload);
                         await oNewContext.created();
                         iSuccess++;
                     } catch (err) {
@@ -643,7 +754,7 @@ sap.ui.define([
                 "KAYNAK_SIRKET", "KAYNAK_UY", "SATINALMA_GRUBU",
                 "HEDEF_SIRKET", "HEDEF_UY", "SATIS_ORG", "DAGITIM_KANALI",
                 "SATIS_BELGE_TURU", "KAYIT_TARIHI", "MALZEME", "MIKTAR",
-                "SATINALMA_MASRAF_YERI", "SATIS_KAR_MERKEZI", "DEFTERIKEBIR_HESABI",
+                "SATINALMA_PYP", "SATIS_KAR_MERKEZI", "DEFTERIKEBIR_HESABI",
                 "TUTAR", "PARA_BIRIMI", "PYP"
             ];
 
