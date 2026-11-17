@@ -136,7 +136,7 @@ sap.ui.define([
         /* =========================================================== */
 
         onActionCreateSalesOrder() {
-            this._executeAction("createSalesOrder", "Satış Siparişi ve Fatura Yaratma");
+            this._executeAction("createSalesOrder", "Satış Siparişi Yaratma");
         },
 
         onActionCreateBillingDoc() {
@@ -144,7 +144,7 @@ sap.ui.define([
         },
 
         onActionCreatePurchaseOrder() {
-            this._executeAction("createPurchaseOrder", "Satınalma Siparişi (SAS) ve Fatura Yaratma");
+            this._executeAction("createPurchaseOrder", "Satınalma Siparişi (SAS) Yaratma");
         },
 
         onActionCreateSupplierInvoice() {

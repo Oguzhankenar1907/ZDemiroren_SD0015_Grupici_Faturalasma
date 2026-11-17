@@ -101,7 +101,7 @@
                         icon="sap-icon://sales-order"
                         type="Default"
                         press=".onActionCreateSalesOrder"
-                        tooltip="Seçilen satırlar için Satış Siparişi ve ardından Fatura yaratır">
+                        tooltip="Seçilen satırlar için yalnızca Satış Siparişi yaratır">
                         <layoutData>
                             <OverflowToolbarLayoutData priority="NeverOverflow"/>
                         </layoutData>
@@ -125,7 +125,7 @@
                         icon="sap-icon://supplier"
                         type="Default"
                         press=".onActionCreatePurchaseOrder"
-                        tooltip="Seçilen satırlar için SAS ve ardından Tedarikçi Faturası yaratır">
+                        tooltip="Seçilen satırlar için yalnızca Satınalma Siparişi (SAS) yaratır">
                         <layoutData>
                             <OverflowToolbarLayoutData priority="NeverOverflow"/>
                         </layoutData>
