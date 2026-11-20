@@ -207,18 +207,19 @@ sap.ui.define([
                     MessageBox.warning(`Bu kayıt Satış sürecine aittir. Satınalma Faturası kesilemez.`);
                     return;
                 }
-                // 2. SAS Kontrolü
-                if (!oContext.getProperty("SatinalmaBelgesi")) {
-                    MessageBox.warning(`Satınalma faturası kesebilmek için önce SAS yaratılmalıdır.`);
-                    return;
-                }
+                // 2. Mükerrer Fatura Kontrolü (SAS yoksa backend önce SAS ardından Fatura yaratır)
                 if (oContext.getProperty("SatinalmaFaturasi")) {
                     MessageBox.warning(`Bu kayıt için Satınalma Faturası zaten kesilmiştir (Fatura: ${oContext.getProperty("SatinalmaFaturasi")}).`);
                     return;
                 }
             }
 
-            MessageBox.confirm(`Sıra No ${sSiraNo} kaydı için '${sTitle}' işlemi çalıştırılacaktır. Onaylıyor musunuz?`, {
+            let sConfirmMsg = `Sıra No ${sSiraNo} kaydı için '${sTitle}' işlemi çalıştırılacaktır. Onaylıyor musunuz?`;
+            if (sActionName === "createSupplierInvoice" && !oContext.getProperty("SatinalmaBelgesi")) {
+                sConfirmMsg = `Sıra No ${sSiraNo} kaydı için SAS henüz oluşturulmamış. Önce Satınalma Siparişi (SAS), ardından Satınalma Faturası yaratılacaktır. Onaylıyor musunuz?`;
+            }
+
+            MessageBox.confirm(sConfirmMsg, {
                 title: sTitle,
                 actions: [MessageBox.Action.YES, MessageBox.Action.NO],
                 emphasizedAction: MessageBox.Action.YES,

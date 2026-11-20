@@ -135,7 +135,7 @@
                         icon="sap-icon://lead"
                         type="Default"
                         press=".onActionCreateSupplierInvoice"
-                        tooltip="Yalnızca SAS'ı oluşmuş fakat faturası eksik satırlar için Fatura yaratır">
+                        tooltip="SAS yoksa önce SAS ardından Satınalma Faturası, SAS mevcutsa yalnızca Satınalma Faturası yaratır">
                         <layoutData>
                             <OverflowToolbarLayoutData priority="NeverOverflow"/>
                         </layoutData>
