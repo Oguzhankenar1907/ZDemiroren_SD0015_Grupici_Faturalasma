@@ -1,0 +1,360 @@
+<mvc:View
+    controllerName="com.demiroren.golive.zsd0015grupicifatura.controller.PurchaseScreen"
+    xmlns:mvc="sap.ui.core.mvc"
+    xmlns="sap.m"
+    xmlns:core="sap.ui.core"
+    xmlns:app="http://schemas.sap.com/sapui5/extension/sap.ui.core.CustomData/1"
+    height="100%">
+
+    <Page id="purchaseScreenPage" showHeader="false" enableScrolling="false" class="sapUiNoContentPadding">
+        <VBox height="100%" width="100%" renderType="Bare" class="modernPageContainer">
+
+            <!-- Sayfa Başlığı + Canlı OData KPI Özet Kartları -->
+            <HBox wrap="Wrap" alignItems="Center" justifyContent="SpaceBetween" width="100%" class="pageHeroBar">
+                <VBox>
+                    <Title text="{i18n>purchaseScreenTitle}" level="H2" titleStyle="H3" class="pageHeroTitle"/>
+                    <Text text="{i18n>purchaseScreenSubtitle}" class="pageHeroSubtitle"/>
+                </VBox>
+
+                <HBox class="kpiStrip">
+                    <VBox class="kpiMiniCard kpiMiniCardAccent">
+                        <Text text="{i18n>purchaseKpiTotal}" class="kpiLabel"/>
+                        <Text text="{purchaseView>/kpiTotal}" class="kpiValue"/>
+                    </VBox>
+                    <VBox class="kpiMiniCard kpiMiniCardWarning">
+                        <Text text="{i18n>purchaseKpiPending}" class="kpiLabel"/>
+                        <Text text="{purchaseView>/kpiPending}" class="kpiValue"/>
+                    </VBox>
+                    <VBox class="kpiMiniCard kpiMiniCardSuccess">
+                        <Text text="{i18n>purchaseKpiInvoiced}" class="kpiLabel"/>
+                        <Text text="{purchaseView>/kpiInvoiced}" class="kpiValue"/>
+                    </VBox>
+                </HBox>
+            </HBox>
+
+            <!-- Modern Responsive Filtre Kartı (6 Kriter) -->
+            <Panel
+                expandable="true"
+                expanded="true"
+                headerText="{i18n>purchaseFilterPanelTitle}"
+                width="100%"
+                class="modernCard filterCard">
+                <VBox width="100%">
+                    <HBox renderType="Bare" class="filterGrid">
+                        <VBox class="filterFieldBox">
+                            <Label text="{i18n>purchaseFilterSas}"/>
+                            <Input
+                                id="purFilterSasNo"
+                                maxLength="10"
+                                showValueHelp="true"
+                                valueHelpRequest=".onValueHelpRequest"
+                                app:vhType="PurchaseOrder"
+                                placeholder="{i18n>purchaseFilterSasPlaceholder}"
+                                submit=".onFilterSearch"/>
+                        </VBox>
+
+                        <VBox class="filterFieldBox">
+                            <Label text="{i18n>purchaseFilterInvStatus}"/>
+                            <Select id="purFilterInvoiceStatus" selectedKey="ALL" width="100%">
+                                <core:Item key="ALL" text="{i18n>purchaseFilterInvAll}"/>
+                                <core:Item key="NO" text="{i18n>purchaseFilterInvNo}"/>
+                                <core:Item key="YES" text="{i18n>purchaseFilterInvYes}"/>
+                            </Select>
+                        </VBox>
+
+                        <VBox class="filterFieldBox">
+                            <Label text="{i18n>colKaynakSirket}"/>
+                            <Input
+                                id="purFilterKaynakSirket"
+                                maxLength="4"
+                                showValueHelp="true"
+                                valueHelpRequest=".onValueHelpRequest"
+                                app:vhType="CompanyCode"
+                                placeholder="{i18n>salesFilterKaynakPlaceholder}"
+                                submit=".onFilterSearch"/>
+                        </VBox>
+
+                        <VBox class="filterFieldBox">
+                            <Label text="{i18n>colHedefSirket}"/>
+                            <Input
+                                id="purFilterHedefSirket"
+                                maxLength="4"
+                                showValueHelp="true"
+                                valueHelpRequest=".onValueHelpRequest"
+                                app:vhType="CompanyCode"
+                                placeholder="{i18n>salesFilterHedefPlaceholder}"
+                                submit=".onFilterSearch"/>
+                        </VBox>
+
+                        <VBox class="filterFieldBox">
+                            <Label text="{i18n>colMalzeme}"/>
+                            <Input
+                                id="purFilterMalzeme"
+                                maxLength="40"
+                                showValueHelp="true"
+                                valueHelpRequest=".onValueHelpRequest"
+                                app:vhType="Material"
+                                submit=".onFilterSearch"/>
+                        </VBox>
+
+                        <VBox class="filterFieldBox">
+                            <Label text="{i18n>colKayitTarihi}"/>
+                            <DateRangeSelection
+                                id="purFilterKayitTarihi"
+                                displayFormat="dd.MM.yyyy"
+                                placeholder="{i18n>salesFilterDatePlaceholder}"/>
+                        </VBox>
+
+                        <HBox class="filterActionGroup">
+                            <Button
+                                text="{i18n>btnFilter}"
+                                icon="sap-icon://filter"
+                                type="Emphasized"
+                                press=".onFilterSearch"/>
+                            <Button
+                                text="{i18n>btnClearFilter}"
+                                icon="sap-icon://clear-filter"
+                                type="Transparent"
+                                press=".onFilterReset"/>
+                        </HBox>
+                    </HBox>
+
+                    <MessageStrip
+                        visible="{purchaseView>/editMode}"
+                        text="{i18n>purchaseEditHint}"
+                        type="Warning"
+                        showIcon="true"
+                        class="sapUiSmallMarginTop"/>
+                </VBox>
+            </Panel>
+
+            <!-- Modern Satınalma Tablo Kartı -->
+            <VBox width="100%" class="modernCard tableCard">
+                <layoutData>
+                    <FlexItemData growFactor="1" baseSize="0" minHeight="0"/>
+                </layoutData>
+
+                <OverflowToolbar width="100%" class="tableCardToolbar">
+                    <Title id="purchaseTableTitle" text="{i18n>purchaseTableTitle}" level="H3" titleStyle="H5"/>
+                    <ToolbarSpacer/>
+
+                    <!-- Düzenleme Butonları -->
+                    <Button
+                        text="{i18n>btnPurchaseEdit}"
+                        icon="sap-icon://edit"
+                        type="Default"
+                        visible="{= !${purchaseView>/editMode} }"
+                        press=".onStartEdit"
+                        tooltip="{i18n>purchaseTooltipEdit}">
+                        <layoutData>
+                            <OverflowToolbarLayoutData priority="NeverOverflow"/>
+                        </layoutData>
+                    </Button>
+                    <Button
+                        text="{i18n>btnSaveEdits}"
+                        icon="sap-icon://save"
+                        type="Emphasized"
+                        visible="{purchaseView>/editMode}"
+                        press=".onSaveEdits">
+                        <layoutData>
+                            <OverflowToolbarLayoutData priority="NeverOverflow"/>
+                        </layoutData>
+                    </Button>
+                    <Button
+                        text="{i18n>btnCancelEdit}"
+                        icon="sap-icon://decline"
+                        type="Transparent"
+                        visible="{purchaseView>/editMode}"
+                        press=".onCancelEdit">
+                        <layoutData>
+                            <OverflowToolbarLayoutData priority="NeverOverflow"/>
+                        </layoutData>
+                    </Button>
+
+                    <ToolbarSeparator/>
+
+                    <!-- Satınalma Faturası Pop-Up Butonu -->
+                    <Button
+                        text="{i18n>btnCreateSupplierInvoice}"
+                        icon="sap-icon://lead"
+                        type="Accept"
+                        enabled="{= !${purchaseView>/editMode} }"
+                        press=".onOpenSupplierInvoiceDialog"
+                        tooltip="{i18n>purchaseTooltipInvoice}">
+                        <layoutData>
+                            <OverflowToolbarLayoutData priority="NeverOverflow"/>
+                        </layoutData>
+                    </Button>
+
+                    <ToolbarSeparator/>
+
+                    <Button
+                        text="{i18n>btnExportExcel}"
+                        icon="sap-icon://download"
+                        type="Ghost"
+                        press=".onExportToExcel"/>
+                    <Button
+                        icon="sap-icon://refresh"
+                        tooltip="{i18n>btnRefresh}"
+                        enabled="{= !${purchaseView>/editMode} }"
+                        press=".onRefreshTable"/>
+                </OverflowToolbar>
+
+                <ScrollContainer class="tableScrollContainer" width="100%" height="100%" horizontal="true" vertical="true">
+                    <layoutData>
+                        <FlexItemData growFactor="1" baseSize="0" minHeight="0"/>
+                    </layoutData>
+
+                    <Table
+                        id="purchaseTable"
+                        class="stickyLogTable stickySelectableTwoColTable"
+                        items="{
+                            path: '/LogReport',
+                            sorter: {
+                                path: 'LocalCreatedAt',
+                                descending: true
+                            },
+                            filters: [{
+                                path: 'SatinalmaBelgesi',
+                                operator: 'NE',
+                                value1: ''
+                            }],
+                            parameters: {
+                                $count: true,
+                                $$updateGroupId: 'purchaseEditGroup'
+                            }
+                        }"
+                        mode="SingleSelectLeft"
+                        growing="true"
+                        growingThreshold="50"
+                        growingScrollToLoad="true"
+                        sticky="ColumnHeaders"
+                        width="225rem"
+                        updateFinished=".onTableUpdateFinished"
+                        noDataText="{i18n>purchaseNoData}">
+                        <columns>
+                            <Column width="5.5rem" styleClass="stickyCol1"><Text text="{i18n>colGrupId}"/></Column>
+                            <Column width="5.5rem" styleClass="stickyCol2"><Text text="{i18n>colKalemNo}"/></Column>
+                            <Column width="6.5rem"><Text text="{i18n>colKaynakSirket}"/></Column>
+                            <Column width="7rem"><Text text="{i18n>colTedarikci}"/></Column>
+                            <Column width="7rem"><Text text="{i18n>colSatinalmaGrubu}"/></Column>
+                            <Column width="6.5rem"><Text text="{i18n>colHedefSirket}"/></Column>
+                            <Column width="7rem"><Text text="{i18n>colMusteri}"/></Column>
+                            <Column width="6.5rem"><Text text="{i18n>colSatisOrg}"/></Column>
+                            <Column width="6.5rem"><Text text="{i18n>colDagitimKanali}"/></Column>
+                            <Column width="7.5rem"><Text text="{i18n>colSatisBelgeTuru}"/></Column>
+                            <Column width="7.5rem"><Text text="{i18n>colKayitTarihi}"/></Column>
+                            <Column width="8rem"><Text text="{i18n>colMalzeme}"/></Column>
+                            <Column width="6rem" hAlign="End"><Text text="{i18n>colMiktar}"/></Column>
+                            <Column width="9rem"><Text text="{i18n>colSatinalmaMasrafYeri}"/></Column>
+                            <Column width="9.5rem"><Text text="{i18n>colSatinalmaPyp}"/></Column>
+                            <Column width="8rem"><Text text="{i18n>colSatisKarMerkezi}"/></Column>
+                            <Column width="9rem"><Text text="{i18n>colDefterikebirHesabi}"/></Column>
+                            <Column width="7.5rem" hAlign="End"><Text text="{i18n>colTutar}"/></Column>
+                            <Column width="5rem"><Text text="{i18n>colParaBirimi}"/></Column>
+                            <Column width="8rem"><Text text="{i18n>colPypSatis}"/></Column>
+                            <Column width="8.5rem"><Text text="{i18n>colSatisBelgesi}"/></Column>
+                            <Column width="8.5rem"><Text text="{i18n>colSatisFaturasi}"/></Column>
+                            <Column width="8.5rem"><Text text="{i18n>colSatisMuhBelgesi}"/></Column>
+                            <Column width="9rem"><Text text="{i18n>colEfaturaNo}"/></Column>
+                            <Column width="8.5rem"><Text text="{i18n>colSatinalmaBelgesi}"/></Column>
+                            <Column width="8.5rem"><Text text="{i18n>colSatinalmaFaturasi}"/></Column>
+                            <Column width="9rem"><Text text="{i18n>colSatinalmaMuhBelgesi}"/></Column>
+                            <Column width="10.5rem"><Text text="{i18n>colMmStatusMsg}"/></Column>
+                        </columns>
+                        <items>
+                            <ColumnListItem vAlign="Middle">
+                                <cells>
+                                    <Link text="{parts: [{path: 'GrupId', targetType: 'any'}, {path: 'SiraNo', targetType: 'any'}], formatter: '.formatter.formatGroupKey'}" press=".onRowDetailPress" class="sapUiBoldText siraNoLink"/>
+                                    <Text text="{path: 'KalemNo', targetType: 'any', formatter: '.formatter.formatDocNumber'}" class="sapUiBoldText"/>
+                                    <Text text="{KaynakSirket}"/>
+                                    <Text text="{path: 'Tedarikci', targetType: 'any', formatter: '.formatter.formatDocNumber'}"/>
+                                    <Text text="{SatinalmaGrubu}"/>
+                                    <Text text="{HedefSirket}"/>
+                                    <Text text="{path: 'Musteri', targetType: 'any', formatter: '.formatter.formatDocNumber'}"/>
+                                    <Text text="{SatisOrg}"/>
+                                    <Text text="{DagitimKanali}"/>
+                                    <Text text="{SatisBelgeTuru}"/>
+                                    <Text text="{path: 'KayitTarihi', targetType: 'any', formatter: '.formatter.formatDisplayDate'}"/>
+                                    <Text text="{Malzeme}"/>
+                                    <Text text="{Miktar}"/>
+
+                                    <!-- Satınalma Masraf Yeri: Fatura kesilene kadar editable -->
+                                    <HBox>
+                                        <Text
+                                            text="{path: 'SatinalmaMasrafYeri', targetType: 'any', formatter: '.formatter.formatText'}"
+                                            visible="{parts: [{path: 'purchaseView>/editMode', targetType: 'any'}, {path: 'SatinalmaFaturasi', targetType: 'any'}], formatter: '.formatter.formatReadOnlyVisible'}"/>
+                                        <Input
+                                            value="{path: 'SatinalmaMasrafYeri', type: 'sap.ui.model.odata.type.String'}"
+                                            maxLength="10"
+                                            showValueHelp="true"
+                                            valueHelpRequest=".onValueHelpRequest"
+                                            app:vhType="CostCenter"
+                                            width="8rem"
+                                            class="editableCellHighlight"
+                                            visible="{parts: [{path: 'purchaseView>/editMode', targetType: 'any'}, {path: 'SatinalmaFaturasi', targetType: 'any'}], formatter: '.formatter.formatEditInputVisible'}"/>
+                                    </HBox>
+
+                                    <!-- Satınalma PYP: Fatura kesilene kadar editable -->
+                                    <HBox>
+                                        <Text
+                                            text="{path: 'SatinalmaPyp', targetType: 'any', formatter: '.formatter.formatText'}"
+                                            visible="{parts: [{path: 'purchaseView>/editMode', targetType: 'any'}, {path: 'SatinalmaFaturasi', targetType: 'any'}], formatter: '.formatter.formatReadOnlyVisible'}"/>
+                                        <Input
+                                            value="{path: 'SatinalmaPyp', type: 'sap.ui.model.odata.type.String'}"
+                                            maxLength="24"
+                                            showValueHelp="true"
+                                            valueHelpRequest=".onValueHelpRequest"
+                                            app:vhType="WbsElement"
+                                            width="8.5rem"
+                                            class="editableCellHighlight"
+                                            visible="{parts: [{path: 'purchaseView>/editMode', targetType: 'any'}, {path: 'SatinalmaFaturasi', targetType: 'any'}], formatter: '.formatter.formatEditInputVisible'}"/>
+                                    </HBox>
+
+                                    <Text text="{SatisKarMerkezi}"/>
+
+                                    <!-- Defterikebir Hesabı: Fatura kesilene kadar editable -->
+                                    <HBox>
+                                        <Text
+                                            text="{path: 'DefterikebirHesabi', targetType: 'any', formatter: '.formatter.formatText'}"
+                                            visible="{parts: [{path: 'purchaseView>/editMode', targetType: 'any'}, {path: 'SatinalmaFaturasi', targetType: 'any'}], formatter: '.formatter.formatReadOnlyVisible'}"/>
+                                        <Input
+                                            value="{path: 'DefterikebirHesabi', type: 'sap.ui.model.odata.type.String'}"
+                                            maxLength="10"
+                                            showValueHelp="true"
+                                            valueHelpRequest=".onValueHelpRequest"
+                                            app:vhType="GLAccount"
+                                            width="8rem"
+                                            class="editableCellHighlight"
+                                            visible="{parts: [{path: 'purchaseView>/editMode', targetType: 'any'}, {path: 'SatinalmaFaturasi', targetType: 'any'}], formatter: '.formatter.formatEditInputVisible'}"/>
+                                    </HBox>
+
+                                    <Text text="{Tutar}"/>
+                                    <Text text="{ParaBirimi}"/>
+                                    <Text text="{Pyp}"/>
+                                    <Text text="{path: 'SatisBelgesi', targetType: 'any', formatter: '.formatter.formatDocNumber'}"/>
+                                    <Text text="{path: 'SatisFaturasi', targetType: 'any', formatter: '.formatter.formatDocNumber'}"/>
+                                    <Text text="{path: 'SatisMuhasebeBelgesi', targetType: 'any', formatter: '.formatter.formatDocNumber'}"/>
+                                    <Text text="{path: 'EfaturaNo', targetType: 'any', formatter: '.formatter.formatDocNumber'}"/>
+                                    <Text text="{path: 'SatinalmaBelgesi', targetType: 'any', formatter: '.formatter.formatDocNumber'}" class="sapUiBoldText"/>
+                                    <Text text="{path: 'SatinalmaFaturasi', targetType: 'any', formatter: '.formatter.formatDocNumber'}" class="sapUiBoldText"/>
+                                    <Text text="{path: 'SatinalmaMuhBelgesi', targetType: 'any', formatter: '.formatter.formatDocNumber'}"/>
+                                    <VBox>
+                                        <ObjectStatus
+                                            text="{path: 'MmStatus', targetType: 'any', formatter: '.formatter.formatStatusText'}"
+                                            state="{path: 'MmStatus', targetType: 'any', formatter: '.formatter.formatStatusState'}"
+                                            icon="{path: 'MmStatus', targetType: 'any', formatter: '.formatter.formatStatusIcon'}"/>
+                                        <Link
+                                            text="{MmMessage}"
+                                            visible="{parts: [{path: 'MmStatus', targetType: 'any'}, {path: 'MmMessage', targetType: 'any'}], formatter: '.formatter.formatMessageVisible'}"
+                                            press=".onShowMessage"/>
+                                    </VBox>
+                                </cells>
+                            </ColumnListItem>
+                        </items>
+                    </Table>
+                </ScrollContainer>
+            </VBox>
+        </VBox>
+    </Page>
+</mvc:View>

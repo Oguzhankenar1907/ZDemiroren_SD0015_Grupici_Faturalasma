@@ -1,0 +1,414 @@
+<mvc:View
+    controllerName="com.demiroren.golive.zsd0015grupicifatura.controller.CockpitUpload"
+    xmlns:mvc="sap.ui.core.mvc"
+    xmlns="sap.m"
+    xmlns:u="sap.ui.unified"
+    xmlns:core="sap.ui.core"
+    xmlns:app="http://schemas.sap.com/sapui5/extension/sap.ui.core.CustomData/1"
+    height="100%">
+
+    <Page id="cockpitUploadPage" showHeader="false" enableScrolling="false" class="sapUiNoContentPadding">
+        <VBox height="100%" width="100%" renderType="Bare" class="modernPageContainer">
+
+            <!-- Sayfa Başlığı + 3 Adımlı Canlı Süreç Göstergesi -->
+            <HBox wrap="Wrap" alignItems="Center" justifyContent="SpaceBetween" width="100%" class="pageHeroBar">
+                <VBox>
+                    <Title text="{i18n>uploadTitle}" level="H2" titleStyle="H3" class="pageHeroTitle"/>
+                    <Text text="{i18n>uploadSubtitle}" class="pageHeroSubtitle"/>
+                </VBox>
+
+                <HBox class="workflowStepper" alignItems="Center">
+                    <Text
+                        text="{i18n>uploadStep1}"
+                        class="stepPill">
+                        <customData>
+                            <core:CustomData key="state" value="{= ${uploadView>/totalRows} > 0 ? 'done' : 'active' }" writeToDom="true"/>
+                        </customData>
+                    </Text>
+                    <core:Icon src="sap-icon://slim-arrow-right" size="0.8rem" color="#94a3b8"/>
+                    <Text
+                        text="{i18n>uploadStep2}"
+                        class="stepPill">
+                        <customData>
+                            <core:CustomData key="state" value="{= ${uploadView>/hasProcessed} ? 'done' : (${uploadView>/totalRows} > 0 ? 'active' : 'idle') }" writeToDom="true"/>
+                        </customData>
+                    </Text>
+                    <core:Icon src="sap-icon://slim-arrow-right" size="0.8rem" color="#94a3b8"/>
+                    <Text
+                        text="{i18n>uploadStep3}"
+                        class="stepPill">
+                        <customData>
+                            <core:CustomData key="state" value="{= ${uploadView>/hasProcessed} ? 'done' : 'idle' }" writeToDom="true"/>
+                        </customData>
+                    </Text>
+                </HBox>
+            </HBox>
+
+            <!-- Tek Ekranda Şablon İndir + Excel Yükle Kartı -->
+            <VBox width="100%" class="modernCard uploadControlCard">
+                <HBox wrap="Wrap" alignItems="Center" justifyContent="SpaceBetween" class="uploadFileRow">
+                    <HBox wrap="Wrap" alignItems="Center" class="uploadFileRow">
+                        <u:FileUploader
+                            id="v3FileUploader"
+                            name="excelUploader"
+                            uploadUrl=""
+                            fileType="xlsx,xls"
+                            mimeType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel"
+                            change=".onFileChange"
+                            buttonText="{i18n>btnChooseFile}"
+                            icon="sap-icon://upload"
+                            iconFirst="true"
+                            iconOnly="false"
+                            style="Emphasized"
+                            width="25rem"
+                            enabled="{= !${uploadView>/isProcessing} }"
+                            placeholder="{i18n>uploadPlaceholder}"/>
+
+                        <Button
+                            text="{i18n>btnDownloadTemplate}"
+                            icon="sap-icon://excel-attachment"
+                            type="Ghost"
+                            press=".onDownloadTemplate"
+                            tooltip="{i18n>uploadTooltipTemplate}"/>
+                    </HBox>
+
+                    <HBox wrap="Wrap" alignItems="Center" class="uploadSummaryChips" visible="{= ${uploadView>/totalRows} > 0 }">
+                        <ObjectStatus
+                            text="{i18n>uploadFileLabel}: {uploadView>/fileName}"
+                            icon="sap-icon://document"
+                            state="Information"
+                            class="summaryChip"/>
+                        <ObjectStatus
+                            text="{uploadView>/totalRows} {i18n>uploadRowUnit}"
+                            state="None"
+                            class="summaryChip"/>
+                        <ObjectStatus
+                            text="{uploadView>/groupCount} {i18n>uploadGroupUnit}"
+                            state="Information"
+                            class="summaryChip"/>
+                        <ObjectStatus
+                            text="{= ${uploadView>/validationErrors}.length === 0 ? ${i18n>statusValid} : ${i18n>statusValidationError} }"
+                            state="{= ${uploadView>/validationErrors}.length === 0 ? 'Success' : 'Error' }"
+                            icon="{= ${uploadView>/validationErrors}.length === 0 ? 'sap-icon://sys-enter-2' : 'sap-icon://error' }"
+                            class="summaryChip"/>
+                    </HBox>
+                </HBox>
+
+                <MessageStrip
+                    visible="{= ${uploadView>/validationErrors}.length > 0 }"
+                    text="{uploadView>/validationSummary}"
+                    type="Error"
+                    showIcon="true"
+                    class="sapUiTinyMarginTop"/>
+
+                <MessageStrip
+                    visible="{uploadView>/editMode}"
+                    text="{i18n>uploadEditHint}"
+                    type="Warning"
+                    showIcon="true"
+                    class="sapUiTinyMarginTop"/>
+            </VBox>
+
+            <!-- Yükleme Sonrası Veri Listesi Kartı -->
+            <VBox width="100%" class="modernCard tableCard">
+                <layoutData>
+                    <FlexItemData growFactor="1" baseSize="0" minHeight="0"/>
+                </layoutData>
+
+                <OverflowToolbar width="100%" class="tableCardToolbar">
+                    <Title
+                        text="{i18n>uploadTableTitle} ({uploadView>/totalRows} {i18n>uploadRowUnit})"
+                        level="H3"
+                        titleStyle="H5"/>
+                    <ToolbarSpacer/>
+
+                    <!-- Düzenle Butonları -->
+                    <Button
+                        text="{i18n>btnEdit}"
+                        icon="sap-icon://edit"
+                        type="Default"
+                        visible="{= !${uploadView>/editMode} }"
+                        enabled="{= ${uploadView>/totalRows} > 0 &amp;&amp; !${uploadView>/isProcessing} &amp;&amp; !${uploadView>/hasProcessed} }"
+                        press=".onStartEdit"
+                        tooltip="{i18n>uploadTooltipEdit}">
+                        <layoutData>
+                            <OverflowToolbarLayoutData priority="NeverOverflow"/>
+                        </layoutData>
+                    </Button>
+
+                    <Button
+                        text="{i18n>btnFinishEdit}"
+                        icon="sap-icon://accept"
+                        type="Emphasized"
+                        visible="{uploadView>/editMode}"
+                        press=".onFinishEdit">
+                        <layoutData>
+                            <OverflowToolbarLayoutData priority="NeverOverflow"/>
+                        </layoutData>
+                    </Button>
+
+                    <Button
+                        text="{i18n>btnCancelEdit}"
+                        icon="sap-icon://decline"
+                        type="Transparent"
+                        visible="{uploadView>/editMode}"
+                        press=".onCancelEdit">
+                        <layoutData>
+                            <OverflowToolbarLayoutData priority="NeverOverflow"/>
+                        </layoutData>
+                    </Button>
+
+                    <ToolbarSeparator/>
+
+                    <!-- Kaydet -->
+                    <Button
+                        text="{i18n>btnSaveProcess}"
+                        icon="sap-icon://save"
+                        type="Accept"
+                        enabled="{= ${uploadView>/canSave} &amp;&amp; !${uploadView>/editMode} &amp;&amp; !${uploadView>/isProcessing} }"
+                        press=".onSaveAndProcess"
+                        tooltip="{i18n>uploadTooltipSave}">
+                        <layoutData>
+                            <OverflowToolbarLayoutData priority="NeverOverflow"/>
+                        </layoutData>
+                    </Button>
+
+                    <ToolbarSeparator/>
+
+                    <Button
+                        text="{i18n>btnExportResult}"
+                        icon="sap-icon://download"
+                        type="Ghost"
+                        enabled="{= ${uploadView>/totalRows} > 0 }"
+                        press=".onExportList"/>
+
+                    <Button
+                        text="{i18n>btnClearList}"
+                        icon="sap-icon://delete"
+                        type="Reject"
+                        enabled="{= ${uploadView>/totalRows} > 0 &amp;&amp; !${uploadView>/isProcessing} }"
+                        press=".onClearList"/>
+                </OverflowToolbar>
+
+                <!-- Ortalanmış Modern Boş Durum Kartı (Henüz Excel Yüklenmemişse) -->
+                <VBox visible="{= ${uploadView>/totalRows} === 0 }" class="emptyUploadState">
+                    <layoutData>
+                        <FlexItemData growFactor="1" baseSize="0" minHeight="0"/>
+                    </layoutData>
+                    <IllustratedMessage
+                        illustrationType="sapIllus-UploadCollection"
+                        illustrationSize="Dialog"
+                        title="{i18n>uploadEmptyTitle}"
+                        description="{i18n>uploadEmptyDesc}">
+                        <additionalContent>
+                            <Button
+                                text="{i18n>btnDownloadTemplate}"
+                                icon="sap-icon://excel-attachment"
+                                type="Emphasized"
+                                press=".onDownloadTemplate"/>
+                        </additionalContent>
+                    </IllustratedMessage>
+                </VBox>
+
+                <!-- Veri Yüklendiğinde Gösterilen Yatay/Dikey Kaydırmalı Tablo -->
+                <ScrollContainer
+                    visible="{= ${uploadView>/totalRows} > 0 }"
+                    class="tableScrollContainer"
+                    width="100%"
+                    height="100%"
+                    horizontal="true"
+                    vertical="true">
+                    <layoutData>
+                        <FlexItemData growFactor="1" baseSize="0" minHeight="0"/>
+                    </layoutData>
+
+                    <Table
+                        id="uploadDataTable"
+                        class="stickyLogTable stickyTwoColTable"
+                        items="{uploadView>/rows}"
+                        sticky="ColumnHeaders"
+                        width="215rem">
+                        <columns>
+                            <Column width="5.5rem" styleClass="stickyCol1"><Text text="{i18n>colGrupId}"/></Column>
+                            <Column width="5.5rem" styleClass="stickyCol2"><Text text="{i18n>colKalemNo}"/></Column>
+                            <Column width="6.5rem"><Text text="{i18n>colKaynakSirket}"/></Column>
+                            <Column width="7.5rem"><Text text="{i18n>colTedarikci}"/></Column>
+                            <Column width="6.5rem"><Text text="{i18n>colSatinalmaGrubu}"/></Column>
+                            <Column width="6.5rem"><Text text="{i18n>colHedefSirket}"/></Column>
+                            <Column width="7.5rem"><Text text="{i18n>colMusteri}"/></Column>
+                            <Column width="6.5rem"><Text text="{i18n>colSatisOrg}"/></Column>
+                            <Column width="6rem"><Text text="{i18n>colDagitimKanali}"/></Column>
+                            <Column width="7rem"><Text text="{i18n>colSatisBelgeTuru}"/></Column>
+                            <Column width="8.5rem"><Text text="{i18n>colKayitTarihi}"/></Column>
+                            <Column width="8.5rem"><Text text="{i18n>colMalzeme}"/></Column>
+                            <Column width="6rem" hAlign="End"><Text text="{i18n>colMiktar}"/></Column>
+                            <Column width="7rem"><Text text="{i18n>colSatisVergiSinifi}"/></Column>
+                            <Column width="8.5rem"><Text text="{i18n>colSatinalmaMasrafYeri}"/></Column>
+                            <Column width="8rem"><Text text="{i18n>colSatisKarMerkezi}"/></Column>
+                            <Column width="8rem"><Text text="{i18n>colDefterikebirHesabi}"/></Column>
+                            <Column width="7.5rem" hAlign="End"><Text text="{i18n>colTutar}"/></Column>
+                            <Column width="5rem"><Text text="{i18n>colParaBirimi}"/></Column>
+                            <Column width="8.5rem"><Text text="{i18n>colPypSatis}"/></Column>
+                            <Column width="8.5rem"><Text text="{i18n>colSatisBelgesi}"/></Column>
+                            <Column width="8.5rem"><Text text="{i18n>colSatisFaturasi}"/></Column>
+                            <Column width="8.5rem"><Text text="{i18n>colSatisMuhBelgesi}"/></Column>
+                            <Column width="9.5rem"><Text text="{i18n>colEfaturaNo}"/></Column>
+                            <Column width="8.5rem"><Text text="{i18n>colSatinalmaBelgesi}"/></Column>
+                            <Column width="11rem"><Text text="{i18n>colSdStatusMsg}"/></Column>
+                            <Column width="11rem"><Text text="{i18n>colMmStatusMsg}"/></Column>
+                        </columns>
+
+                        <items>
+                            <ColumnListItem vAlign="Middle">
+                                <cells>
+                                    <!-- Grup Id & Kalem No: Daima salt okunur -->
+                                    <Text text="{uploadView>GrupId}" class="sapUiBoldText lockedKeyText"/>
+                                    <Text text="{uploadView>KalemNo}" class="sapUiBoldText lockedKeyText"/>
+
+                                    <!-- Kaynak Şirket -->
+                                    <HBox>
+                                        <Text text="{uploadView>KaynakSirket}" visible="{= !${uploadView>/editMode} || ${uploadView>_isCompleted} }"/>
+                                        <Input value="{uploadView>KaynakSirket}" maxLength="4" showValueHelp="true" valueHelpRequest=".onValueHelpRequest" app:vhType="CompanyCode" visible="{= ${uploadView>/editMode} &amp;&amp; !${uploadView>_isCompleted} }" width="5.5rem" class="editableCellHighlight"/>
+                                    </HBox>
+
+                                    <!-- Tedarikçi (SAP'de eşlenir) -->
+                                    <Text text="{path: 'uploadView>Tedarikci', formatter: '.formatter.formatDocNumber'}"/>
+
+                                    <!-- Satınalma Grubu -->
+                                    <HBox>
+                                        <Text text="{uploadView>SatinalmaGrubu}" visible="{= !${uploadView>/editMode} || ${uploadView>_isCompleted} }"/>
+                                        <Input value="{uploadView>SatinalmaGrubu}" maxLength="3" showValueHelp="true" valueHelpRequest=".onValueHelpRequest" app:vhType="PurchasingGroup" visible="{= ${uploadView>/editMode} &amp;&amp; !${uploadView>_isCompleted} }" width="5.5rem" class="editableCellHighlight"/>
+                                    </HBox>
+
+                                    <!-- Hedef Şirket -->
+                                    <HBox>
+                                        <Text text="{uploadView>HedefSirket}" visible="{= !${uploadView>/editMode} || ${uploadView>_isCompleted} }"/>
+                                        <Input value="{uploadView>HedefSirket}" maxLength="4" showValueHelp="true" valueHelpRequest=".onValueHelpRequest" app:vhType="CompanyCode" visible="{= ${uploadView>/editMode} &amp;&amp; !${uploadView>_isCompleted} }" width="5.5rem" class="editableCellHighlight"/>
+                                    </HBox>
+
+                                    <!-- Müşteri (SAP'de eşlenir) -->
+                                    <Text text="{path: 'uploadView>Musteri', formatter: '.formatter.formatDocNumber'}"/>
+
+                                    <!-- Satış Org -->
+                                    <HBox>
+                                        <Text text="{uploadView>SatisOrg}" visible="{= !${uploadView>/editMode} || ${uploadView>_isCompleted} }"/>
+                                        <Input value="{uploadView>SatisOrg}" maxLength="4" showValueHelp="true" valueHelpRequest=".onValueHelpRequest" app:vhType="SalesOrganization" visible="{= ${uploadView>/editMode} &amp;&amp; !${uploadView>_isCompleted} }" width="5.5rem" class="editableCellHighlight"/>
+                                    </HBox>
+
+                                    <!-- Dağıtım Kanalı -->
+                                    <HBox>
+                                        <Text text="{uploadView>DagitimKanali}" visible="{= !${uploadView>/editMode} || ${uploadView>_isCompleted} }"/>
+                                        <Input value="{uploadView>DagitimKanali}" maxLength="2" showValueHelp="true" valueHelpRequest=".onValueHelpRequest" app:vhType="DistributionChannel" visible="{= ${uploadView>/editMode} &amp;&amp; !${uploadView>_isCompleted} }" width="5rem" class="editableCellHighlight"/>
+                                    </HBox>
+
+                                    <!-- Satış Belge Türü -->
+                                    <HBox>
+                                        <Text text="{uploadView>SatisBelgeTuru}" visible="{= !${uploadView>/editMode} || ${uploadView>_isCompleted} }"/>
+                                        <Input value="{uploadView>SatisBelgeTuru}" maxLength="4" showValueHelp="true" valueHelpRequest=".onValueHelpRequest" app:vhType="SalesDocType" visible="{= ${uploadView>/editMode} &amp;&amp; !${uploadView>_isCompleted} }" width="6rem" class="editableCellHighlight"/>
+                                    </HBox>
+
+                                    <!-- Kayıt Tarihi -->
+                                    <HBox>
+                                        <Text text="{path: 'uploadView>KayitTarihi', formatter: '.formatter.formatDisplayDate'}" visible="{= !${uploadView>/editMode} || ${uploadView>_isCompleted} }"/>
+                                        <DatePicker
+                                            value="{uploadView>KayitTarihi}"
+                                            valueFormat="yyyy-MM-dd"
+                                            displayFormat="dd.MM.yyyy"
+                                            visible="{= ${uploadView>/editMode} &amp;&amp; !${uploadView>_isCompleted} }"
+                                            width="7.5rem"
+                                            class="editableCellHighlight"/>
+                                    </HBox>
+
+                                    <!-- Malzeme -->
+                                    <HBox>
+                                        <Text text="{uploadView>Malzeme}" visible="{= !${uploadView>/editMode} || ${uploadView>_isCompleted} }"/>
+                                        <Input value="{uploadView>Malzeme}" maxLength="40" showValueHelp="true" valueHelpRequest=".onValueHelpRequest" app:vhType="Material" visible="{= ${uploadView>/editMode} &amp;&amp; !${uploadView>_isCompleted} }" width="7.5rem" class="editableCellHighlight"/>
+                                    </HBox>
+
+                                    <!-- Miktar -->
+                                    <HBox justifyContent="End" width="100%">
+                                        <Text text="{uploadView>Miktar}" visible="{= !${uploadView>/editMode} || ${uploadView>_isCompleted} }"/>
+                                        <Input value="{uploadView>Miktar}" type="Number" visible="{= ${uploadView>/editMode} &amp;&amp; !${uploadView>_isCompleted} }" width="5rem" class="editableCellHighlight"/>
+                                    </HBox>
+
+                                    <!-- Satış Vergi Sınıfı -->
+                                    <HBox>
+                                        <Text text="{uploadView>SatisVergiSinifi}" visible="{= !${uploadView>/editMode} || ${uploadView>_isCompleted} }"/>
+                                        <Input value="{uploadView>SatisVergiSinifi}" maxLength="4" visible="{= ${uploadView>/editMode} &amp;&amp; !${uploadView>_isCompleted} }" width="5.5rem" class="editableCellHighlight"/>
+                                    </HBox>
+
+                                    <!-- Satınalma Masraf Yeri -->
+                                    <HBox>
+                                        <Text text="{uploadView>SatinalmaMasrafYeri}" visible="{= !${uploadView>/editMode} || ${uploadView>_isCompleted} }"/>
+                                        <Input value="{uploadView>SatinalmaMasrafYeri}" maxLength="10" showValueHelp="true" valueHelpRequest=".onValueHelpRequest" app:vhType="CostCenter" visible="{= ${uploadView>/editMode} &amp;&amp; !${uploadView>_isCompleted} }" width="7.5rem" class="editableCellHighlight"/>
+                                    </HBox>
+
+                                    <!-- Satış Kâr Merkezi -->
+                                    <HBox>
+                                        <Text text="{uploadView>SatisKarMerkezi}" visible="{= !${uploadView>/editMode} || ${uploadView>_isCompleted} }"/>
+                                        <Input value="{uploadView>SatisKarMerkezi}" maxLength="10" showValueHelp="true" valueHelpRequest=".onValueHelpRequest" app:vhType="ProfitCenter" visible="{= ${uploadView>/editMode} &amp;&amp; !${uploadView>_isCompleted} }" width="7.5rem" class="editableCellHighlight"/>
+                                    </HBox>
+
+                                    <!-- Defterikebir Hesabı -->
+                                    <HBox>
+                                        <Text text="{uploadView>DefterikebirHesabi}" visible="{= !${uploadView>/editMode} || ${uploadView>_isCompleted} }"/>
+                                        <Input value="{uploadView>DefterikebirHesabi}" maxLength="10" showValueHelp="true" valueHelpRequest=".onValueHelpRequest" app:vhType="GLAccount" visible="{= ${uploadView>/editMode} &amp;&amp; !${uploadView>_isCompleted} }" width="7.5rem" class="editableCellHighlight"/>
+                                    </HBox>
+
+                                    <!-- Tutar -->
+                                    <HBox justifyContent="End" width="100%">
+                                        <Text text="{uploadView>Tutar}" visible="{= !${uploadView>/editMode} || ${uploadView>_isCompleted} }"/>
+                                        <Input value="{uploadView>Tutar}" type="Number" visible="{= ${uploadView>/editMode} &amp;&amp; !${uploadView>_isCompleted} }" width="6.5rem" class="editableCellHighlight"/>
+                                    </HBox>
+
+                                    <!-- Para Birimi -->
+                                    <HBox>
+                                        <Text text="{uploadView>ParaBirimi}" visible="{= !${uploadView>/editMode} || ${uploadView>_isCompleted} }"/>
+                                        <Input value="{uploadView>ParaBirimi}" maxLength="5" showValueHelp="true" valueHelpRequest=".onValueHelpRequest" app:vhType="Currency" visible="{= ${uploadView>/editMode} &amp;&amp; !${uploadView>_isCompleted} }" width="4.8rem" class="editableCellHighlight"/>
+                                    </HBox>
+
+                                    <!-- PYP Satış -->
+                                    <HBox>
+                                        <Text text="{uploadView>Pyp}" visible="{= !${uploadView>/editMode} || ${uploadView>_isCompleted} }"/>
+                                        <Input value="{uploadView>Pyp}" maxLength="24" showValueHelp="true" valueHelpRequest=".onValueHelpRequest" app:vhType="WbsElement" visible="{= ${uploadView>/editMode} &amp;&amp; !${uploadView>_isCompleted} }" width="7.5rem" class="editableCellHighlight"/>
+                                    </HBox>
+
+                                    <!-- Sonuç Belgeleri -->
+                                    <Text text="{path: 'uploadView>SatisBelgesi', formatter: '.formatter.formatDocNumber'}" class="sapUiBoldText"/>
+                                    <Text text="{path: 'uploadView>SatisFaturasi', formatter: '.formatter.formatDocNumber'}" class="sapUiBoldText"/>
+                                    <Text text="{path: 'uploadView>SatisMuhasebeBelgesi', formatter: '.formatter.formatDocNumber'}"/>
+                                    <Text text="{path: 'uploadView>EfaturaNo', formatter: '.formatter.formatDocNumber'}"/>
+                                    <Text text="{path: 'uploadView>SatinalmaBelgesi', formatter: '.formatter.formatDocNumber'}" class="sapUiBoldText"/>
+
+                                    <!-- SD Durum & Mesaj -->
+                                    <VBox>
+                                        <ObjectStatus
+                                            text="{path: 'uploadView>SdStatus', formatter: '.formatter.formatStatusText'}"
+                                            state="{path: 'uploadView>SdStatus', formatter: '.formatter.formatStatusState'}"
+                                            icon="{path: 'uploadView>SdStatus', formatter: '.formatter.formatStatusIcon'}"/>
+                                        <Link
+                                            text="{uploadView>SdMessage}"
+                                            visible="{parts: [{path: 'uploadView>SdStatus', targetType: 'any'}, {path: 'uploadView>SdMessage', targetType: 'any'}], formatter: '.formatter.formatMessageVisible'}"
+                                            press=".onShowMessage"/>
+                                    </VBox>
+
+                                    <!-- MM Durum & Mesaj -->
+                                    <VBox>
+                                        <ObjectStatus
+                                            text="{path: 'uploadView>MmStatus', formatter: '.formatter.formatStatusText'}"
+                                            state="{path: 'uploadView>MmStatus', formatter: '.formatter.formatStatusState'}"
+                                            icon="{path: 'uploadView>MmStatus', formatter: '.formatter.formatStatusIcon'}"/>
+                                        <Link
+                                            text="{uploadView>MmMessage}"
+                                            visible="{parts: [{path: 'uploadView>MmStatus', targetType: 'any'}, {path: 'uploadView>MmMessage', targetType: 'any'}], formatter: '.formatter.formatMessageVisible'}"
+                                            press=".onShowMessage"/>
+                                    </VBox>
+                                </cells>
+                            </ColumnListItem>
+                        </items>
+                    </Table>
+                </ScrollContainer>
+            </VBox>
+        </VBox>
+    </Page>
+</mvc:View>

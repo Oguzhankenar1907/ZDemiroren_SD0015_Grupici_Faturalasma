@@ -1,0 +1,256 @@
+sap.ui.define([
+    "sap/ui/core/mvc/Controller",
+    "sap/ui/model/json/JSONModel",
+    "sap/ui/model/Filter",
+    "sap/ui/model/FilterOperator",
+    "sap/m/MessageBox",
+    "sap/m/MessageToast",
+    "com/demiroren/golive/zsd0015grupicifatura/util/ExcelHelper",
+    "com/demiroren/golive/zsd0015grupicifatura/util/Formatters"
+], (Controller, JSONModel, Filter, FilterOperator, MessageBox, MessageToast, ExcelHelper, Formatters) => {
+    "use strict";
+
+    const SALES_EXPORT_COLUMNS = [
+        { key: "GrupId", label: "Grup Id" },
+        { key: "KalemNo", label: "Kalem No" },
+        { key: "KaynakSirket", label: "Kaynak Şirket" },
+        { key: "Tedarikci", label: "Tedarikçi" },
+        { key: "SatinalmaGrubu", label: "Satınalma Grubu" },
+        { key: "HedefSirket", label: "Hedef Şirket" },
+        { key: "Musteri", label: "Müşteri" },
+        { key: "SatisOrg", label: "Satış Org" },
+        { key: "DagitimKanali", label: "Dağıtım Kanalı" },
+        { key: "SatisBelgeTuru", label: "Satış Belge Türü" },
+        { key: "KayitTarihi", label: "Kayıt Tarihi" },
+        { key: "Malzeme", label: "Malzeme" },
+        { key: "Miktar", label: "Miktar" },
+        { key: "SatisVergiSinifi", label: "Satış Vergi Sınıfı" },
+        { key: "SatinalmaMasrafYeri", label: "Satınalma Masraf Yeri" },
+        { key: "SatisKarMerkezi", label: "Satış Kâr Merkezi" },
+        { key: "DefterikebirHesabi", label: "Defterikebir Hesabı" },
+        { key: "Tutar", label: "Tutar" },
+        { key: "ParaBirimi", label: "Para Birimi" },
+        { key: "Pyp", label: "PYP Satış" },
+        { key: "SatisBelgesi", label: "Satış Belgesi" },
+        { key: "SatisFaturasi", label: "Faturalama Belgesi" },
+        { key: "SatisMuhasebeBelgesi", label: "Satış Muhasebe Belgesi" },
+        { key: "EfaturaNo", label: "E-Fatura No" },
+        { key: "SatinalmaBelgesi", label: "Satınalma Belgesi" },
+        { key: "SatinalmaFaturasi", label: "Satınalma Faturası" },
+        { key: "SatinalmaMuhBelgesi", label: "Satınalma Muhasebe Belgesi" },
+        { key: "SdStatus", label: "SD Durum" },
+        { key: "SdMessage", label: "SD Mesaj" },
+        { key: "MmStatus", label: "MM Durum" },
+        { key: "MmMessage", label: "MM Mesaj" }
+    ];
+
+    return Controller.extend("com.demiroren.golive.zsd0015grupicifatura.controller.SalesReport", {
+        formatter: Formatters,
+
+        onInit() {
+            const oSalesViewModel = new JSONModel({
+                kpiTotal: 0,
+                kpiSalesOrder: 0,
+                kpiBilling: 0,
+                kpiPurchaseOrder: 0
+            });
+            this.getView().setModel(oSalesViewModel, "salesView");
+
+            const oRouter = this.getOwnerComponent().getRouter();
+            if (oRouter && oRouter.getRoute("RouteSales")) {
+                oRouter.getRoute("RouteSales").attachPatternMatched(this._onRouteMatched, this);
+            }
+        },
+
+        _getText(sKey, aArgs) {
+            const oBundle = this.getOwnerComponent().getModel("i18n").getResourceBundle();
+            return oBundle.getText(sKey, aArgs);
+        },
+
+        onValueHelpRequest(oEvent) {
+            this.getOwnerComponent().openValueHelp(this, oEvent);
+        },
+
+        _onRouteMatched() {
+            const oTable = this.byId("salesReportTable");
+            const oBinding = oTable && oTable.getBinding("items");
+            if (oBinding) {
+                oBinding.refresh();
+            }
+        },
+
+        onTableUpdateFinished(oEvent) {
+            const iTotal = oEvent.getParameter("total") || 0;
+            const oTitle = this.byId("salesTableTitle");
+            if (oTitle) {
+                oTitle.setText(`${this._getText("salesTableTitle")} (${iTotal})`);
+            }
+
+            const oBinding = oEvent.getSource().getBinding("items");
+            const aContexts = oBinding && oBinding.getCurrentContexts ? oBinding.getCurrentContexts() : [];
+            let iSalesOrder = 0;
+            let iBilling = 0;
+            let iPurchaseOrder = 0;
+
+            aContexts.forEach((oCtx) => {
+                const oObj = oCtx && oCtx.getObject ? oCtx.getObject() : null;
+                if (!oObj) {
+                    return;
+                }
+                if (oObj.SatisBelgesi) {
+                    iSalesOrder++;
+                }
+                if (oObj.SatisFaturasi) {
+                    iBilling++;
+                }
+                if (oObj.SatinalmaBelgesi) {
+                    iPurchaseOrder++;
+                }
+            });
+
+            const oSalesModel = this.getView().getModel("salesView");
+            oSalesModel.setProperty("/kpiTotal", iTotal);
+            oSalesModel.setProperty("/kpiSalesOrder", iSalesOrder);
+            oSalesModel.setProperty("/kpiBilling", iBilling);
+            oSalesModel.setProperty("/kpiPurchaseOrder", iPurchaseOrder);
+        },
+
+        onFilterSearch() {
+            const aFilters = [];
+            const sKaynak = this.byId("salesFilterKaynakSirket").getValue().trim();
+            const sHedef = this.byId("salesFilterHedefSirket").getValue().trim();
+            const oDateRange = this.byId("salesFilterKayitTarihi");
+            const oDateFrom = oDateRange.getDateValue();
+            const oDateTo = oDateRange.getSecondDateValue();
+
+            if (sKaynak) {
+                aFilters.push(new Filter("KaynakSirket", FilterOperator.EQ, sKaynak));
+            }
+            if (sHedef) {
+                aFilters.push(new Filter("HedefSirket", FilterOperator.EQ, sHedef));
+            }
+            if (oDateFrom && oDateTo) {
+                aFilters.push(new Filter(
+                    "KayitTarihi",
+                    FilterOperator.BT,
+                    Formatters.formatDate(oDateFrom),
+                    Formatters.formatDate(oDateTo)
+                ));
+            } else if (oDateFrom) {
+                aFilters.push(new Filter("KayitTarihi", FilterOperator.EQ, Formatters.formatDate(oDateFrom)));
+            }
+
+            const oBinding = this.byId("salesReportTable").getBinding("items");
+            if (oBinding) {
+                oBinding.filter(aFilters);
+            }
+        },
+
+        onFilterReset() {
+            this.byId("salesFilterKaynakSirket").setValue("");
+            this.byId("salesFilterHedefSirket").setValue("");
+            this.byId("salesFilterKayitTarihi").setValue("");
+
+            const oBinding = this.byId("salesReportTable").getBinding("items");
+            if (oBinding) {
+                oBinding.filter([]);
+            }
+        },
+
+        onRefreshTable() {
+            const oBinding = this.byId("salesReportTable").getBinding("items");
+            if (oBinding) {
+                oBinding.refresh();
+                MessageToast.show(this._getText("msgSalesRefreshed"));
+            }
+        },
+
+        onExportToExcel() {
+            const oTable = this.byId("salesReportTable");
+            const oBinding = oTable && oTable.getBinding("items");
+            if (!oBinding) {
+                return;
+            }
+            const aContexts = oBinding.getCurrentContexts ? oBinding.getCurrentContexts() : [];
+            if (!aContexts || aContexts.length === 0) {
+                MessageBox.warning(this._getText("msgNoExportData"));
+                return;
+            }
+
+            try {
+                const aRows = aContexts.map((ctx) => ctx.getObject());
+                const sDate = Formatters.formatDate(new Date());
+                ExcelHelper.exportRowsToExcel(
+                    aRows,
+                    SALES_EXPORT_COLUMNS,
+                    `SD0015_Satis_Raporu_${sDate}.xlsx`,
+                    this._getText("salesReportTitle")
+                );
+                MessageToast.show(this._getText("msgExportCountDone", [aRows.length]));
+            } catch (err) {
+                MessageBox.error(err.message);
+            }
+        },
+
+        onShowMessage(oEvent) {
+            const sMsg = oEvent.getSource().getText();
+            if (!sMsg || sMsg.trim().toUpperCase() === "BAŞARILI") {
+                return;
+            }
+            MessageBox.information(sMsg, { title: this._getText("msgDetailTitle") });
+        },
+
+        async onRowDetailPress(oEvent) {
+            const oContext = this._extractContext(oEvent);
+            if (!oContext) {
+                return;
+            }
+            await this._openDetailDialog(oContext.getObject());
+        },
+
+        _extractContext(oEvent) {
+            const oSource = oEvent.getSource();
+            if (oSource && oSource.getBindingContext) {
+                const oCtx = oSource.getBindingContext();
+                if (oCtx) {
+                    return oCtx;
+                }
+            }
+            const oListItem = oEvent.getParameter && oEvent.getParameter("listItem");
+            return oListItem && oListItem.getBindingContext ? oListItem.getBindingContext() : null;
+        },
+
+        async _openDetailDialog(oRowData) {
+            if (!this._oDetailDialog) {
+                this._oDetailDialog = await this.loadFragment({
+                    name: "com.demiroren.golive.zsd0015grupicifatura.view.fragment.RowDetailDialog"
+                });
+            }
+
+            let oDetailModel = this.getView().getModel("detailModel");
+            if (!oDetailModel) {
+                oDetailModel = new JSONModel();
+                this.getView().setModel(oDetailModel, "detailModel");
+            }
+            oDetailModel.setData(Object.assign({}, oRowData));
+            this._oDetailDialog.open();
+        },
+
+        onCloseDetailDialog() {
+            if (this._oDetailDialog) {
+                this._oDetailDialog.close();
+            }
+        },
+
+        onCopyRowDetails() {
+            const oDetailModel = this.getView().getModel("detailModel");
+            if (!oDetailModel) {
+                return;
+            }
+            const sText = Formatters.formatRowDetailsText(oDetailModel.getData());
+            Formatters.copyTextToClipboard(sText)
+                .then(() => MessageToast.show(this._getText("msgCopied")))
+                .catch(() => MessageToast.show(this._getText("msgCopyDone")));
+        }
+    });
+});

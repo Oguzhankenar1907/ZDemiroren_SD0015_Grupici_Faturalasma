@@ -3,7 +3,13 @@
   "sap.app": {
     "id": "com.demiroren.golive.zsd0015grupicifatura",
     "type": "application",
-    "i18n": "i18n/i18n.properties",
+    "i18n": {
+      "bundleUrl": "i18n/i18n.properties",
+      "supportedLocales": [
+        ""
+      ],
+      "fallbackLocale": ""
+    },
     "applicationVersion": {
       "version": "0.0.1"
     },
@@ -50,7 +56,10 @@
       "minUI5Version": "1.148.10",
       "libs": {
         "sap.m": {},
-        "sap.ui.core": {}
+        "sap.f": {},
+        "sap.ui.core": {},
+        "sap.ui.layout": {},
+        "sap.ui.unified": {}
       }
     },
     "contentDensities": {
@@ -61,7 +70,11 @@
       "i18n": {
         "type": "sap.ui.model.resource.ResourceModel",
         "settings": {
-          "bundleName": "com.demiroren.golive.zsd0015grupicifatura.i18n.i18n"
+          "bundleName": "com.demiroren.golive.zsd0015grupicifatura.i18n.i18n",
+          "supportedLocales": [
+            ""
+          ],
+          "fallbackLocale": ""
         }
       },
       "": {
@@ -100,17 +113,46 @@
       },
       "routes": [
         {
-          "name": "Routezsd0015_grupici_fatura",
+          "name": "RouteUpload",
           "pattern": ":?query:",
           "target": [
-            "Targetzsd0015_grupici_fatura"
+            "TargetUpload"
+          ]
+        },
+        {
+          "name": "RouteUploadExplicit",
+          "pattern": "upload:?query:",
+          "target": [
+            "TargetUpload"
+          ]
+        },
+        {
+          "name": "RouteSales",
+          "pattern": "sales:?query:",
+          "target": [
+            "TargetSales"
+          ]
+        },
+        {
+          "name": "RoutePurchase",
+          "pattern": "purchase:?query:",
+          "target": [
+            "TargetPurchase"
           ]
         }
       ],
       "targets": {
-        "Targetzsd0015_grupici_fatura": {
-          "id": "zsd0015_grupici_fatura",
-          "name": "zsd0015_grupici_fatura"
+        "TargetUpload": {
+          "id": "CockpitUpload",
+          "name": "CockpitUpload"
+        },
+        "TargetSales": {
+          "id": "SalesReport",
+          "name": "SalesReport"
+        },
+        "TargetPurchase": {
+          "id": "PurchaseScreen",
+          "name": "PurchaseScreen"
         }
       }
     },

@@ -1,7 +1,8 @@
 sap.ui.define([
     "sap/ui/core/UIComponent",
-    "com/demiroren/golive/zsd0015grupicifatura/model/models"
-], (UIComponent, models) => {
+    "com/demiroren/golive/zsd0015grupicifatura/model/models",
+    "com/demiroren/golive/zsd0015grupicifatura/util/ValueHelpHelper"
+], (UIComponent, models, ValueHelpHelper) => {
     "use strict";
 
     return UIComponent.extend("com.demiroren.golive.zsd0015grupicifatura.Component", {
@@ -13,14 +14,13 @@ sap.ui.define([
         },
 
         init() {
-            // call the base component's init function
             UIComponent.prototype.init.apply(this, arguments);
-
-            // set the device model
             this.setModel(models.createDeviceModel(), "device");
-
-            // enable routing
             this.getRouter().initialize();
+        },
+
+        openValueHelp(oController, oEvent) {
+            ValueHelpHelper.open(oController, oEvent);
         }
     });
 });

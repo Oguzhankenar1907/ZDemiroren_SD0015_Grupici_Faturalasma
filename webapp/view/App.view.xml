@@ -1,7 +1,41 @@
-<mvc:View controllerName="com.demiroren.golive.zsd0015grupicifatura.controller.App"
+<mvc:View
+    controllerName="com.demiroren.golive.zsd0015grupicifatura.controller.App"
     displayBlock="true"
+    height="100%"
     xmlns:mvc="sap.ui.core.mvc"
     xmlns="sap.m">
-    <App id="app">
-    </App>
+    <VBox height="100%" width="100%" renderType="Bare" class="appShellContainer">
+        <HBox alignItems="Center" justifyContent="SpaceBetween" width="100%" class="cockpitNavBar">
+            <IconTabHeader
+                id="cockpitNavHeader"
+                selectedKey="{appView>/selectedTab}"
+                select=".onTabSelect"
+                backgroundDesign="Transparent"
+                mode="Inline"
+                class="cockpitNavHeader">
+                <items>
+                    <IconTabFilter
+                        key="upload"
+                        icon="sap-icon://upload"
+                        text="{i18n>navUpload}"/>
+                    <IconTabFilter
+                        key="sales"
+                        icon="sap-icon://sales-order"
+                        text="{i18n>navSalesReport}"/>
+                    <IconTabFilter
+                        key="purchase"
+                        icon="sap-icon://supplier"
+                        text="{i18n>navPurchaseScreen}"/>
+                </items>
+            </IconTabHeader>
+
+            <Text text="{i18n>shellBadgeText}" class="cockpitBrandBadge"/>
+        </HBox>
+
+        <App id="app" class="cockpitAppContent">
+            <layoutData>
+                <FlexItemData growFactor="1" baseSize="0" minHeight="0"/>
+            </layoutData>
+        </App>
+    </VBox>
 </mvc:View>

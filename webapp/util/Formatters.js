@@ -1,0 +1,142 @@
+sap.ui.define([], () => {
+    "use strict";
+
+    return {
+        formatDate(oDate) {
+            if (!oDate) {
+                return "";
+            }
+            const d = oDate instanceof Date ? oDate : new Date(oDate);
+            if (isNaN(d.getTime())) {
+                return "";
+            }
+            const y = d.getFullYear();
+            const m = String(d.getMonth() + 1).padStart(2, "0");
+            const day = String(d.getDate()).padStart(2, "0");
+            return `${y}-${m}-${day}`;
+        },
+
+        formatDisplayDate(vDate) {
+            if (!vDate) {
+                return "—";
+            }
+            const sRaw = String(vDate).trim();
+            if (/^\d{4}-\d{2}-\d{2}/.test(sRaw)) {
+                const aParts = sRaw.slice(0, 10).split("-");
+                return `${aParts[2]}.${aParts[1]}.${aParts[0]}`;
+            }
+            const oDate = vDate instanceof Date ? vDate : new Date(vDate);
+            if (!isNaN(oDate.getTime())) {
+                const sDay = String(oDate.getDate()).padStart(2, "0");
+                const sMonth = String(oDate.getMonth() + 1).padStart(2, "0");
+                return `${sDay}.${sMonth}.${oDate.getFullYear()}`;
+            }
+            return sRaw;
+        },
+
+        formatStatusText(sStatus) {
+            return sStatus || "Bekliyor";
+        },
+
+        formatStatusState(sStatus) {
+            if (sStatus === "BAŞARILI") {
+                return "Success";
+            }
+            if (sStatus === "HATA") {
+                return "Error";
+            }
+            if (sStatus === "İŞLENİYOR") {
+                return "Warning";
+            }
+            return "None";
+        },
+
+        formatStatusIcon(sStatus) {
+            if (sStatus === "BAŞARILI") {
+                return "sap-icon://sys-enter-2";
+            }
+            if (sStatus === "HATA") {
+                return "sap-icon://error";
+            }
+            if (sStatus === "İŞLENİYOR") {
+                return "sap-icon://process";
+            }
+            return "sap-icon://pending";
+        },
+
+        formatMessageVisible(sStatus, sMessage) {
+            if (!sMessage) {
+                return false;
+            }
+            const sTrimmed = String(sMessage).trim().toUpperCase();
+            if (sTrimmed === "BAŞARILI" || sTrimmed === "SUCCESS" || sStatus === "BAŞARILI") {
+                return false;
+            }
+            return true;
+        },
+
+        formatDocNumber(sDoc) {
+            return sDoc || "—";
+        },
+
+        formatGroupKey(sGrupId, sSiraNo) {
+            if (sGrupId !== null && sGrupId !== undefined && String(sGrupId).trim() !== "") {
+                return String(sGrupId);
+            }
+            if (sSiraNo !== null && sSiraNo !== undefined && String(sSiraNo).trim() !== "") {
+                return String(sSiraNo);
+            }
+            return "—";
+        },
+
+        formatText(vValue) {
+            if (vValue === null || vValue === undefined) {
+                return "";
+            }
+            return String(vValue);
+        },
+
+        formatReadOnlyVisible(bEditMode, sSupplierInvoice) {
+            return !bEditMode || Boolean(sSupplierInvoice);
+        },
+
+        formatEditInputVisible(bEditMode, sSupplierInvoice) {
+            return Boolean(bEditMode) && !sSupplierInvoice;
+        },
+
+        generateUploadId() {
+            const oNow = new Date();
+            const sStamp = [
+                oNow.getFullYear(),
+                String(oNow.getMonth() + 1).padStart(2, "0"),
+                String(oNow.getDate()).padStart(2, "0"),
+                String(oNow.getHours()).padStart(2, "0"),
+                String(oNow.getMinutes()).padStart(2, "0"),
+                String(oNow.getSeconds()).padStart(2, "0")
+            ].join("");
+            const sRand = String(Math.floor(100 + Math.random() * 900));
+            return `UPL${sStamp}${sRand}`;
+        },
+
+        formatRowDetailsText(d) {
+            const oData = d || {};
+            const val = (v, sFallback) => v || sFallback || "-";
+            return [
+                `Grup Id / Kalem: ${val(oData.GrupId, "")} / ${val(oData.KalemNo, "")}`,
+                `Kaynak Şirket / Tedarikçi: ${val(oData.KaynakSirket, "")} / ${val(oData.Tedarikci)}`,
+                `Hedef Şirket / Müşteri: ${val(oData.HedefSirket, "")} / ${val(oData.Musteri)}`,
+                `Kayıt Tarihi: ${val(oData.KayitTarihi, "")}`,
+                `Malzeme: ${val(oData.Malzeme, "")} | Miktar: ${val(oData.Miktar, "")} | Tutar: ${val(oData.Tutar, "")} ${val(oData.ParaBirimi, "")}`,
+                `Satış (Sipariş/Fatura/Muhasebe/E-Fatura): ${val(oData.SatisBelgesi)} / ${val(oData.SatisFaturasi)} / ${val(oData.SatisMuhasebeBelgesi)} / ${val(oData.EfaturaNo)}`,
+                `Satınalma (SAS/Fatura/Muhasebe): ${val(oData.SatinalmaBelgesi)} / ${val(oData.SatinalmaFaturasi)} / ${val(oData.SatinalmaMuhBelgesi)}`
+            ].join("\n");
+        },
+
+        async copyTextToClipboard(sText) {
+            const oClipboard = globalThis.navigator && globalThis.navigator.clipboard;
+            if (oClipboard && oClipboard.writeText) {
+                await oClipboard.writeText(sText);
+            }
+        }
+    };
+});

@@ -1,56 +1,536 @@
-/* Full width for entire application */
-html, body, #container, #container-uiarea, .sapMPage, .sapFDynamicPage {
+/* ==========================================================================
+   SD0015 — GRUPIÇI FATURALAŞMA V3 MODERN DESIGN SYSTEM
+   SAP Fiori Horizon uyumlu, tam responsive, tek scroll'lu modern kokpit CSS
+   ========================================================================== */
+
+:root {
+    --sd-bg-canvas: #f3f6fa;
+    --sd-surface: #ffffff;
+    --sd-surface-subtle: #f8fafc;
+    --sd-border: #e2e8f0;
+    --sd-border-strong: #cbd5e1;
+    --sd-primary: #0064d9;
+    --sd-primary-dark: #004ea8;
+    --sd-primary-soft: #eff6ff;
+    --sd-text-main: #0f172a;
+    --sd-text-muted: #64748b;
+    --sd-success-bg: #ecfdf5;
+    --sd-success-border: #a7f3d0;
+    --sd-warning-bg: #fffbeb;
+    --sd-shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.05), 0 1px 2px rgba(15, 23, 42, 0.03);
+    --sd-shadow-md: 0 6px 20px rgba(15, 23, 42, 0.07);
+    --sd-radius-md: 0.5rem;
+    --sd-radius-lg: 0.75rem;
+}
+
+/* ==========================================================================
+   1. ROOT LAYOUT & TEK SCROLL KONTROLÜ (ÇİFT SCROLLBAR TAMAMEN ENGELLENİR)
+   ========================================================================== */
+
+html, body, #container, #container-uiarea, .appShellContainer {
     width: 100% !important;
     max-width: 100% !important;
     height: 100% !important;
+    background-color: var(--sd-bg-canvas) !important;
 }
 
-/* Dış sayfa scrollunu tamamen kapat: Sayfa asla aşağı kaymaz, tek sabit ekran kalır */
-.sapFDynamicPage-scrollContainer {
-    overflow-y: hidden !important;
-    overflow-x: hidden !important;
+.cockpitNavBar {
+    background: var(--sd-surface) !important;
+    border-bottom: 1px solid var(--sd-border) !important;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04) !important;
+    padding: 0 1rem !important;
+    flex-shrink: 0 !important;
+    z-index: 20 !important;
 }
 
-.sapFDynamicPageTitle, .sapFDynamicPageHeader {
+.cockpitNavHeader {
+    border-bottom: none !important;
+    background: transparent !important;
+    box-shadow: none !important;
+}
+
+.cockpitNavHeader .sapMITBHead {
+    margin: 0 !important;
+}
+
+.cockpitBrandBadge {
+    background: linear-gradient(135deg, #0064d9 0%, #004ea8 100%);
+    color: #ffffff !important;
+    font-size: 0.75rem !important;
+    font-weight: 700 !important;
+    letter-spacing: 0.04em;
+    padding: 0.3rem 0.7rem;
+    border-radius: 999px;
+    white-space: nowrap;
+}
+
+.cockpitAppContent {
     width: 100% !important;
-    max-width: 100% !important;
-    padding-left: 1rem !important;
-    padding-right: 1rem !important;
-}
-
-/* Header collapse butonunun toolbar butonları üzerine binmesini engellemek için üst boşluk */
-.sapFDynamicPageContent {
-    padding-top: 1.5rem !important;
-    padding-left: 1rem !important;
-    padding-right: 1rem !important;
-    padding-bottom: 0 !important;
-    box-sizing: border-box !important;
-}
-
-.pageContentWrapper {
     height: 100% !important;
+    min-height: 0 !important;
+    overflow: hidden !important;
+    background: var(--sd-bg-canvas) !important;
+}
+
+.cockpitAppContent .sapMNav,
+.cockpitAppContent .sapMNavItem,
+.cockpitAppContent .sapMPage,
+.cockpitAppContent .sapMPage > section {
+    height: 100% !important;
+    max-height: 100% !important;
+    overflow: hidden !important;
     box-sizing: border-box !important;
 }
 
-/* Tablo konteyneri:
-   - Yükseklik ekrana tam sabitlenir (calc(100vh - 21.5rem))
-   - Sağa-sola giden YATAY SCROLL her zaman ekranın en altında görünür ve sabit kalır
-   - Dikey scroll tablonun sağında kalır ve satırları içeride kaydırır */
+/* Flex çocuklarının ekran yüksekliğini aşmasını engelle (yatay/dikey scroll garantisi) */
+.appShellContainer > .sapMFlexItem,
+.modernPageContainer > .sapMFlexItem,
+.tableCard > .sapMFlexItem {
+    min-height: 0 !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+}
+
+.tableCard > .sapMFlexItem:last-child {
+    display: flex !important;
+    flex-direction: column !important;
+    flex: 1 1 0% !important;
+    height: 100% !important;
+    overflow: hidden !important;
+}
+
+/* Modern sayfa kapsayıcı (esnek, tek scrolllu flex sayfa) */
+.modernPageContainer {
+    width: 100% !important;
+    height: 100% !important;
+    max-height: 100% !important;
+    box-sizing: border-box !important;
+    padding: 0.85rem 1.25rem 1rem 1.25rem !important;
+    background: var(--sd-bg-canvas) !important;
+    overflow: hidden !important;
+    gap: 0.75rem !important;
+}
+
+/* Sayfa Başlık Bandı */
+.pageHeroBar {
+    flex-shrink: 0 !important;
+    gap: 0.75rem !important;
+}
+
+.pageHeroTitle {
+    color: var(--sd-text-main) !important;
+    font-weight: 700 !important;
+    letter-spacing: -0.015em !important;
+}
+
+.pageHeroSubtitle {
+    color: var(--sd-text-muted) !important;
+    font-size: 0.84rem !important;
+}
+
+/* ==========================================================================
+   2. MODERN KARTLAR, STEPPER VE KPI ŞERİDİ
+   ========================================================================== */
+
+.modernCard {
+    background: var(--sd-surface) !important;
+    border: 1px solid var(--sd-border) !important;
+    border-radius: var(--sd-radius-lg) !important;
+    box-shadow: var(--sd-shadow-sm) !important;
+    box-sizing: border-box !important;
+}
+
+/* 3 Adımlı Süreç Göstergesi (Ekran 1) */
+.workflowStepper {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.stepPill {
+    display: inline-flex !important;
+    align-items: center !important;
+    padding: 0.3rem 0.75rem !important;
+    border-radius: 999px !important;
+    background: #eef2f6 !important;
+    color: #475569 !important;
+    font-size: 0.76rem !important;
+    font-weight: 600 !important;
+    border: 1px solid #e2e8f0 !important;
+    transition: all 0.2s ease;
+}
+
+.stepPill[data-state="active"] {
+    background: var(--sd-primary-soft) !important;
+    color: var(--sd-primary-dark) !important;
+    border-color: #93c5fd !important;
+}
+
+.stepPill[data-state="done"] {
+    background: var(--sd-success-bg) !important;
+    color: #065f46 !important;
+    border-color: var(--sd-success-border) !important;
+}
+
+/* Ekran 1 Yükleme Kartı */
+.uploadControlCard {
+    padding: 0.85rem 1.15rem !important;
+    background: linear-gradient(135deg, #ffffff 0%, #f8fbff 100%) !important;
+    border: 1px solid #d6e4f5 !important;
+    flex-shrink: 0 !important;
+}
+
+.uploadFileRow {
+    gap: 0.75rem !important;
+    width: 100% !important;
+}
+
+.uploadSummaryChips {
+    gap: 0.65rem !important;
+}
+
+.summaryChip {
+    background: #f1f5f9 !important;
+    border: 1px solid #e2e8f0 !important;
+    border-radius: 999px !important;
+    padding: 0.2rem 0.7rem !important;
+}
+
+/* KPI Özet Kartları (Canlı OData verisinden hesaplanır) */
+.kpiStrip {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    gap: 0.65rem !important;
+    flex-shrink: 0 !important;
+}
+
+.kpiMiniCard {
+    background: var(--sd-surface) !important;
+    border: 1px solid var(--sd-border) !important;
+    border-radius: var(--sd-radius-md) !important;
+    padding: 0.45rem 0.9rem !important;
+    min-width: 8.5rem !important;
+    box-shadow: var(--sd-shadow-sm) !important;
+}
+
+.kpiMiniCardAccent {
+    border-left: 3px solid var(--sd-primary) !important;
+}
+
+.kpiMiniCardSuccess {
+    border-left: 3px solid #10b981 !important;
+}
+
+.kpiMiniCardWarning {
+    border-left: 3px solid #f59e0b !important;
+}
+
+.kpiLabel {
+    font-size: 0.7rem !important;
+    font-weight: 600 !important;
+    text-transform: uppercase !important;
+    letter-spacing: 0.04em !important;
+    color: var(--sd-text-muted) !important;
+}
+
+.kpiValue {
+    font-size: 1.15rem !important;
+    font-weight: 700 !important;
+    color: var(--sd-text-main) !important;
+    line-height: 1.25 !important;
+}
+
+/* ==========================================================================
+   3. RESPONSIVE FİLTRE GRID SİSTEMİ
+   ========================================================================== */
+
+.filterCard {
+    padding: 0.75rem 1.1rem 0.85rem 1.1rem !important;
+    flex-shrink: 0 !important;
+}
+
+.filterCard .sapMPanelHdr {
+    font-size: 0.85rem !important;
+    font-weight: 700 !important;
+    color: var(--sd-text-main) !important;
+    border-bottom: 1px solid var(--sd-border) !important;
+    padding-left: 0 !important;
+    height: 2.25rem !important;
+    line-height: 2.25rem !important;
+}
+
+.filterCard .sapMPanelContent {
+    padding: 0.75rem 0 0 0 !important;
+    border-bottom: none !important;
+}
+
+.filterGrid {
+    display: grid !important;
+    grid-template-columns: repeat(auto-fit, minmax(11.5rem, 1fr)) !important;
+    gap: 0.75rem 1rem !important;
+    align-items: end !important;
+    width: 100% !important;
+}
+
+.filterFieldBox {
+    min-width: 0 !important;
+    width: 100% !important;
+}
+
+.filterFieldBox .sapMLabel {
+    font-size: 0.76rem !important;
+    font-weight: 600 !important;
+    color: #475569 !important;
+    margin-bottom: 0.2rem !important;
+}
+
+.filterFieldBox .sapMInputBase,
+.filterFieldBox .sapMSlt {
+    width: 100% !important;
+}
+
+.filterActionGroup {
+    display: flex !important;
+    align-items: center !important;
+    gap: 0.5rem !important;
+    justify-content: flex-start !important;
+    padding-bottom: 0.15rem !important;
+}
+
+/* ==========================================================================
+   4. MODERN TABLO KARTI & İNCE SCROLLBAR
+   ========================================================================== */
+
+.tableCard {
+    display: flex !important;
+    flex-direction: column !important;
+    flex: 1 1 auto !important;
+    min-height: 0 !important;
+    overflow: hidden !important;
+    padding: 0.65rem 0.85rem 0.75rem 0.85rem !important;
+}
+
+.tableCardToolbar {
+    border-bottom: 1px solid var(--sd-border) !important;
+    padding: 0 0.25rem 0.55rem 0.25rem !important;
+    margin-bottom: 0.5rem !important;
+    background: transparent !important;
+    flex-shrink: 0 !important;
+}
+
 .tableScrollContainer {
     width: 100% !important;
-    height: calc(100vh - 21.5rem) !important;
-    min-height: 15rem !important;
+    height: 100% !important;
+    max-height: 100% !important;
+    flex: 1 1 0% !important;
+    min-height: 0 !important;
     overflow-x: auto !important;
     overflow-y: auto !important;
     box-sizing: border-box !important;
+    border: 1px solid var(--sd-border) !important;
+    border-radius: var(--sd-radius-md) !important;
+    background: var(--sd-surface) !important;
 }
 
-/* Ensure table expands to full screen width */
+.tableScrollContainer > .sapMScrollContScroll {
+    min-width: 100% !important;
+}
+
+/* Şık görünür scrollbar (yatay ve dikey) */
+.tableScrollContainer::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+}
+
+.tableScrollContainer::-webkit-scrollbar-track {
+    background: #eef2f6;
+    border-radius: 5px;
+}
+
+.tableScrollContainer::-webkit-scrollbar-thumb {
+    background: #94a3b8;
+    border-radius: 5px;
+    border: 2px solid #eef2f6;
+}
+
+.tableScrollContainer::-webkit-scrollbar-thumb:hover {
+    background: #64748b;
+}
+
 .sapMListUl {
     width: 100% !important;
 }
 
-/* Pop-up ve Dialog arka planı tam opak (arkadaki yazılar silinik görünmesin) */
+/* Tablo Başlık ve Satır Modernizasyonu */
+.stickyLogTable thead th {
+    background-color: var(--sd-surface-subtle) !important;
+    border-bottom: 2px solid var(--sd-border) !important;
+    padding-top: 0.6rem !important;
+    padding-bottom: 0.6rem !important;
+}
+
+.stickyLogTable thead th .sapMText {
+    font-size: 0.76rem !important;
+    font-weight: 700 !important;
+    color: #334155 !important;
+    letter-spacing: 0.01em !important;
+}
+
+.stickyLogTable tbody tr.sapMLIB {
+    transition: background-color 0.15s ease !important;
+}
+
+.stickyLogTable tbody tr.sapMLIB:nth-child(even) {
+    background-color: #fafcfe !important;
+}
+
+.stickyLogTable tbody tr.sapMLIB:hover {
+    background-color: #eff6ff !important;
+}
+
+.stickyLogTable tbody tr.sapMLIBSelected {
+    background-color: #dbeafe !important;
+}
+
+/* Boş Durum Kartı (Ekran 1 için ortalanmış modern empty state) */
+.emptyUploadState {
+    flex: 1 1 auto !important;
+    min-height: 14rem !important;
+    justify-content: center !important;
+    align-items: center !important;
+    padding: 2rem 1rem !important;
+    text-align: center !important;
+    background: radial-gradient(circle at top, #f8fbff 0%, #ffffff 70%) !important;
+    border: 1.5px dashed #cbd5e1 !important;
+    border-radius: var(--sd-radius-md) !important;
+}
+
+/* ==========================================================================
+   5. SABİT KOLONLAR (CLASS BAZLI — UI5 VIEW ID PREFIX'TEN ETKİLENMEZ)
+   ========================================================================== */
+
+.stickyLogTable .sapMListTblSelCol {
+    position: sticky !important;
+    left: 0 !important;
+    width: 3rem !important;
+    min-width: 3rem !important;
+    max-width: 3rem !important;
+    z-index: 6 !important;
+    background-color: #ffffff !important;
+}
+
+.stickyLogTable th.sapMListTblSelCol {
+    z-index: 16 !important;
+    background-color: var(--sd-surface-subtle) !important;
+}
+
+/* Seçim kolonu OLMAYAN 2 sabit kolonlu tablo (CockpitUpload, SalesReport) */
+.stickyTwoColTable .stickyCol1 {
+    position: sticky !important;
+    left: 0 !important;
+    width: 5.5rem !important;
+    min-width: 5.5rem !important;
+    max-width: 5.5rem !important;
+    z-index: 5 !important;
+    background-color: #ffffff !important;
+}
+
+.stickyTwoColTable th.stickyCol1 {
+    z-index: 15 !important;
+    background-color: var(--sd-surface-subtle) !important;
+}
+
+.stickyTwoColTable .stickyCol2 {
+    position: sticky !important;
+    left: 5.5rem !important;
+    width: 5.5rem !important;
+    min-width: 5.5rem !important;
+    max-width: 5.5rem !important;
+    z-index: 4 !important;
+    background-color: #ffffff !important;
+    border-right: 2px solid var(--sd-primary) !important;
+    box-shadow: 4px 0 10px -3px rgba(15, 23, 42, 0.12) !important;
+}
+
+.stickyTwoColTable th.stickyCol2 {
+    z-index: 14 !important;
+    background-color: var(--sd-surface-subtle) !important;
+    border-right: 2px solid var(--sd-primary) !important;
+}
+
+/* Seçim kolonu OLAN 2 sabit kolonlu tablo (PurchaseScreen) */
+.stickySelectableTwoColTable .stickyCol1 {
+    position: sticky !important;
+    left: 3rem !important;
+    width: 5.5rem !important;
+    min-width: 5.5rem !important;
+    max-width: 5.5rem !important;
+    z-index: 5 !important;
+    background-color: #ffffff !important;
+}
+
+.stickySelectableTwoColTable th.stickyCol1 {
+    z-index: 15 !important;
+    background-color: var(--sd-surface-subtle) !important;
+}
+
+.stickySelectableTwoColTable .stickyCol2 {
+    position: sticky !important;
+    left: 8.5rem !important;
+    width: 5.5rem !important;
+    min-width: 5.5rem !important;
+    max-width: 5.5rem !important;
+    z-index: 4 !important;
+    background-color: #ffffff !important;
+    border-right: 2px solid var(--sd-primary) !important;
+    box-shadow: 4px 0 10px -3px rgba(15, 23, 42, 0.12) !important;
+}
+
+.stickySelectableTwoColTable th.stickyCol2 {
+    z-index: 14 !important;
+    background-color: var(--sd-surface-subtle) !important;
+    border-right: 2px solid var(--sd-primary) !important;
+}
+
+.stickyLogTable tbody tr:nth-child(even) .sapMListTblSelCol,
+.stickyLogTable tbody tr:nth-child(even) .stickyCol1,
+.stickyLogTable tbody tr:nth-child(even) .stickyCol2 {
+    background-color: #fafcfe !important;
+}
+
+.stickyLogTable tbody tr:hover .sapMListTblSelCol,
+.stickyLogTable tbody tr:hover .stickyCol1,
+.stickyLogTable tbody tr:hover .stickyCol2 {
+    background-color: #eff6ff !important;
+}
+
+.stickyLogTable tbody tr.sapMLIBSelected .sapMListTblSelCol,
+.stickyLogTable tbody tr.sapMLIBSelected .stickyCol1,
+.stickyLogTable tbody tr.sapMLIBSelected .stickyCol2 {
+    background-color: #dbeafe !important;
+}
+
+/* ==========================================================================
+   6. TİPOGRAFİ, DİALOG VE DETAY KARTI STİLLERİ
+   ========================================================================== */
+
+.lockedKeyText,
+.siraNoLink {
+    color: var(--sd-primary-dark) !important;
+    font-weight: 700 !important;
+}
+
+.siraNoLink {
+    cursor: pointer !important;
+}
+
+.editableCellHighlight .sapMInputBaseContentWrapper {
+    border-color: #60a5fa !important;
+    background-color: #f8fbff !important;
+}
+
+/* Pop-up ve Dialog arka planı tam opak ve modern köşeli */
 .sapMDialog,
 .sapMDialogSection,
 .sapMDialog-Base,
@@ -58,93 +538,93 @@ html, body, #container, #container-uiarea, .sapMPage, .sapFDynamicPage {
     background-color: #ffffff !important;
     background: #ffffff !important;
     opacity: 1 !important;
-    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3) !important;
+    border-radius: var(--sd-radius-lg) !important;
+    box-shadow: 0 20px 45px rgba(15, 23, 42, 0.22) !important;
 }
 
 .sapMDialogBlockLayer {
-    background-color: rgba(0, 0, 0, 0.5) !important;
+    background-color: rgba(15, 23, 42, 0.45) !important;
+    backdrop-filter: blur(2px);
 }
 
-/* ==========================================================================
-   SABİT KOLON (STICKY / FROZEN COLUMN):
-   Yatay scroll sağa-sola kaydırılırken Seçim Radyo Butonu ve Sıra No kolonu
-   solda sabit kalır, diğer tüm kolonlar altından kayar.
-   ========================================================================== */
-
-/* 1. Kolon: Radyo Buton Seçim Kolonu */
-#logTable .sapMListTblSelCol {
-    position: sticky !important;
-    left: 0 !important;
-    width: 3rem !important;
-    min-width: 3rem !important;
-    max-width: 3rem !important;
-    z-index: 5 !important;
-    background-color: #ffffff !important;
-}
-
-#logTable th.sapMListTblSelCol {
-    z-index: 15 !important;
-    background-color: #f2f5f8 !important;
-}
-
-/* 2. Kolon: Sıra No Kolonu */
-#logTable .stickySiraNoCol {
-    position: sticky !important;
-    left: 3rem !important;
-    width: 6rem !important;
-    min-width: 6rem !important;
-    max-width: 6rem !important;
-    z-index: 4 !important;
-    background-color: #ffffff !important;
-    border-right: 2px solid #0854a0 !important;
-    box-shadow: 4px 0 8px -2px rgba(0, 0, 0, 0.16) !important;
-}
-
-#logTable th.stickySiraNoCol {
-    z-index: 14 !important;
-    background-color: #f2f5f8 !important;
-    border-right: 2px solid #0854a0 !important;
-}
-
-/* Hover ve Seçim durumunda sabit kolonların arka planı satırla uyumlu renk alsın */
-#logTable tr:hover .sapMListTblSelCol,
-#logTable tr:hover .stickySiraNoCol,
-#logTable tr.sapMLIBHoverable:hover .sapMListTblSelCol,
-#logTable tr.sapMLIBHoverable:hover .stickySiraNoCol {
-    background-color: #f0f6fc !important;
-}
-
-#logTable tr.sapMLIBSelected .sapMListTblSelCol,
-#logTable tr.sapMLIBSelected .stickySiraNoCol {
-    background-color: #e5f1fb !important;
-}
-
-/* Sıra No Linki Şık Görünüm */
-.siraNoLink {
-    color: #0854a0 !important;
-    font-weight: 700 !important;
-    cursor: pointer !important;
-}
-
-/* Detay Pop-Up Tasarım İyileştirmeleri */
 .detailSummaryBox {
-    background: linear-gradient(135deg, #f8fafd 0%, #eef4fb 100%) !important;
+    background: linear-gradient(135deg, #f8fafd 0%, #eff6ff 100%) !important;
     border: 1px solid #dbe7f5 !important;
-    border-radius: 8px !important;
-    padding: 0.85rem 1.25rem !important;
-    box-shadow: 0 2px 6px rgba(8, 84, 160, 0.06) !important;
+    border-radius: var(--sd-radius-md) !important;
+    padding: 0.9rem 1.2rem !important;
+    box-shadow: var(--sd-shadow-sm) !important;
 }
 
 .detailProductTitle {
-    font-size: 1.1rem !important;
-    color: #0854a0 !important;
+    font-size: 1.05rem !important;
+    color: var(--sd-primary-dark) !important;
     font-weight: 700 !important;
 }
 
 .detailMutedText {
-    font-size: 0.75rem !important;
-    color: #6a737d !important;
+    font-size: 0.72rem !important;
+    color: var(--sd-text-muted) !important;
     text-transform: uppercase !important;
-    letter-spacing: 0.5px !important;
+    letter-spacing: 0.04em !important;
     font-weight: 600 !important;
+}
+
+/* ==========================================================================
+   7. RESPONSIVE KIRILIMLAR (TABLET & MOBİL)
+   ========================================================================== */
+
+@media (max-width: 1024px) {
+    .modernPageContainer {
+        padding: 0.65rem 0.75rem 0.75rem 0.75rem !important;
+    }
+
+    .filterGrid {
+        grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)) !important;
+    }
+
+    .cockpitBrandBadge {
+        display: none !important;
+    }
+}
+
+@media (max-width: 680px) {
+    .modernPageContainer {
+        padding: 0.5rem !important;
+        gap: 0.5rem !important;
+    }
+
+    .cockpitNavBar {
+        padding: 0 0.35rem !important;
+    }
+
+    .pageHeroSubtitle,
+    .workflowStepper {
+        display: none !important;
+    }
+
+    .filterGrid {
+        grid-template-columns: 1fr !important;
+    }
+
+    .kpiMiniCard {
+        flex: 1 1 calc(50% - 0.5rem) !important;
+        min-width: 0 !important;
+    }
+
+    .uploadControlCard,
+    .filterCard,
+    .tableCard {
+        padding: 0.6rem !important;
+    }
+
+    /* Mobilde yatay alanı korumak için sticky kolon kilidini serbest bırak */
+    .stickyLogTable .sapMListTblSelCol,
+    .stickyTwoColTable .stickyCol1,
+    .stickyTwoColTable .stickyCol2,
+    .stickySelectableTwoColTable .stickyCol1,
+    .stickySelectableTwoColTable .stickyCol2 {
+        position: static !important;
+        box-shadow: none !important;
+        border-right: none !important;
+    }
 }

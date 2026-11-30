@@ -1,0 +1,112 @@
+<core:FragmentDefinition
+    xmlns="sap.m"
+    xmlns:core="sap.ui.core"
+    xmlns:form="sap.ui.layout.form"
+    xmlns:app="http://schemas.sap.com/sapui5/extension/sap.ui.core.CustomData/1">
+    <Dialog
+        id="supplierInvoiceDialog"
+        title="{i18n>invDialogTitle} (SAS: {invDialogModel>/satinalmaBelgesi})"
+        icon="sap-icon://lead"
+        contentWidth="42rem"
+        resizable="true"
+        draggable="true">
+        <content>
+            <VBox class="sapUiSmallMargin">
+                <!-- Seçili SAS Özeti -->
+                <HBox wrap="Wrap" alignItems="Center" justifyContent="SpaceBetween" class="detailSummaryBox sapUiSmallMarginBottom">
+                    <VBox>
+                        <Text text="SAS: {invDialogModel>/satinalmaBelgesi}" class="sapUiBoldText detailProductTitle"/>
+                        <Text text="{i18n>colGrupId}: {invDialogModel>/grupId} / {i18n>colKalemNo}: {invDialogModel>/kalemNo}  •  {i18n>colMalzeme}: {invDialogModel>/malzeme}"/>
+                    </VBox>
+                    <VBox alignItems="End">
+                        <Text text="{i18n>colHedefSirket}: {invDialogModel>/hedefSirket} / {i18n>colTedarikci}: {invDialogModel>/tedarikci}" class="detailMutedText"/>
+                        <Text text="{invDialogModel>/miktar}  •  {invDialogModel>/tutar} {invDialogModel>/paraBirimi}" class="sapUiBoldText"/>
+                    </VBox>
+                </HBox>
+
+                <MessageStrip
+                    text="{i18n>invDialogInfoStrip}"
+                    type="Information"
+                    showIcon="true"
+                    class="sapUiSmallMarginBottom"/>
+
+                <form:SimpleForm
+                    layout="ResponsiveGridLayout"
+                    labelSpanXL="4" labelSpanL="4" labelSpanM="4" labelSpanS="12"
+                    columnsXL="1" columnsL="1" columnsM="1"
+                    editable="true">
+                    <form:content>
+                        <core:Title text="{i18n>invSecRequired}"/>
+
+                        <Label text="{i18n>invLblTaxCode}" required="true"/>
+                        <Input
+                            id="invInputTaxCode"
+                            value="{invDialogModel>/taxCode}"
+                            maxLength="2"
+                            showValueHelp="true"
+                            valueHelpRequest=".onValueHelpRequest"
+                            app:vhType="TaxCode"
+                            placeholder="{i18n>invPhTaxCode}"
+                            valueState="{invDialogModel>/taxCodeState}"
+                            valueStateText="{i18n>invErrTaxCode}"
+                            liveChange=".onInvoiceFieldLiveChange"/>
+
+                        <Label text="{i18n>invLblRefId}" required="true"/>
+                        <Input
+                            id="invInputRefId"
+                            value="{invDialogModel>/invoiceRefId}"
+                            maxLength="16"
+                            placeholder="{i18n>invPhRefId}"
+                            valueState="{invDialogModel>/refIdState}"
+                            valueStateText="{i18n>invErrRefId}"
+                            liveChange=".onInvoiceFieldLiveChange"/>
+
+                        <core:Title text="{i18n>invSecOptional}"/>
+
+                        <Label text="{i18n>invLblCostCenter}"/>
+                        <Input
+                            id="invInputCostCenter"
+                            value="{invDialogModel>/costCenter}"
+                            maxLength="10"
+                            showValueHelp="true"
+                            valueHelpRequest=".onValueHelpRequest"
+                            app:vhType="CostCenter"
+                            placeholder="{i18n>invPhCurrentPrefix} ({invDialogModel>/currentCostCenter})"/>
+
+                        <Label text="{i18n>invLblPyp}"/>
+                        <Input
+                            id="invInputPyp"
+                            value="{invDialogModel>/wbsElement}"
+                            maxLength="24"
+                            showValueHelp="true"
+                            valueHelpRequest=".onValueHelpRequest"
+                            app:vhType="WbsElement"
+                            placeholder="{i18n>invPhCurrentPrefix} ({invDialogModel>/currentPyp})"/>
+
+                        <Label text="{i18n>invLblGlAccount}"/>
+                        <Input
+                            id="invInputGlAccount"
+                            value="{invDialogModel>/glAccount}"
+                            maxLength="10"
+                            showValueHelp="true"
+                            valueHelpRequest=".onValueHelpRequest"
+                            app:vhType="GLAccount"
+                            placeholder="{i18n>invPhCurrentPrefix} ({invDialogModel>/currentGlAccount})"/>
+                    </form:content>
+                </form:SimpleForm>
+            </VBox>
+        </content>
+        <beginButton>
+            <Button
+                text="{i18n>invBtnConfirm}"
+                icon="sap-icon://accept"
+                type="Emphasized"
+                press=".onConfirmCreateSupplierInvoice"/>
+        </beginButton>
+        <endButton>
+            <Button
+                text="{i18n>btnCancelEdit}"
+                press=".onCloseInvoiceDialog"/>
+        </endButton>
+    </Dialog>
+</core:FragmentDefinition>
