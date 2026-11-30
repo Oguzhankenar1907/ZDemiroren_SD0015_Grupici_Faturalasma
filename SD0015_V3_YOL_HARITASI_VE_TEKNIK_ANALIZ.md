@@ -571,29 +571,19 @@ Kodlamaya başlarken danışmanlardan (Mete / Cem) yazılı teyit alınması ger
 - [ ] `ui5.yaml` ve `ui5-deploy.yaml` hedef URL/client/transport bilgilerini doğrula.
 - [ ] Bölüm 7'deki 6 açık noktayı danışmanlarla teyit et (gelene kadar parametrik placeholder + sabit fallback ile ilerle).
 
-### Faz 1 — Backend Veri Modeli ve RAP İskeleti
-- [ ] `zsd0015_t_log.tabl.xml`: `LOG_UUID` key + V3 alanlarını (`UPLOAD_ID`, `GRUP_ID`, `KALEM_NO`, `TEDARIKCI`, `MUSTERI`, `SATIS_VERGI_SINIFI`, `SATINALMA_MASRAF_YERI`, `EFATURA_NO`, `SATINALMA_MUH_BELGESI`, `VERGI_GOSTERGESI`, `FATURA_REF_ID`) ekle.
-- [ ] `zi_sd0015_log.ddls.asddls` & `zc_sd0015_log.ddls.asddls`: Yeni alanları ve `HasSupplierInvoice` hesaplanmış bayrağını ekle.
-- [ ] `za_sd0015_inv_param.ddls.asddls`: Satınalma faturası pop-up abstract parameter entity'sini oluştur.
-- [ ] Value Help CDS'leri & `zui_sd0015_log_o4.srvd.srvdsrv` expose: 13 adet canlı F4 Value Help Entity Set'ini ekle (`CompanyCodeVH`, `MaterialVH`, `CostCenterVH`, `WbsElementVH`, `GLAccountVH`, `ProfitCenterVH`, `PurchasingGroupVH`, `SalesOrgVH`, `DistChannelVH`, `SalesDocTypeVH`, `CurrencyVH`, `TaxCodeVH`, `PurchaseOrderVH`).
-- [ ] `zi_sd0015_log.bdef.asbdef` & `zc_sd0015_log.bdef.asbdef`:
-  - `numbering : managed` (`LogUuid`),
-  - `readonly : update` (`UploadId`, `GrupId`, `KalemNo`),
-  - `features : instance` (`SatinalmaMasrafYeri`, `SatinalmaPyp`, `DefterikebirHesabi`),
-  - `determination enrichMasterData`,
-  - `action processGroupFlow` ve `action createSupplierInvoice parameter ZA_SD0015_INV_PARAM`.
-- [ ] `zbp_i_sd0015_log.clas.locals_imp.abap`: `get_instance_features`, `enrichMasterData`, `processGroupFlow` ve parametreli `createSupplierInvoice` handler'larını yaz.
+### Faz 1 — Backend Veri Modeli ve RAP İskeleti ✅ TAMAMLANDI
+- [x] `ZSD0015_T_LOG`: Eski 24 test kaydı temizlenip `LOG_UUID` (`SYSUUID_X16`) key + 11 V3 alanı aktifleştirildi.
+- [x] `ZI_SD0015_LOG` & `ZC_SD0015_LOG`: Yeni V3 alanları ve `HasSupplierInvoice` hesaplanmış bayrağı aktifleştirildi.
+- [x] `ZI_SD0015_INV_PARAM`: Satınalma faturası pop-up abstract parameter entity'si (`ZSD` paket isim standardına uygun) oluşturuldu ve aktifleştirildi.
+- [x] Tekil Dinamik Value Help Altyapısı (`ZC_SD0015_VH_CE` + `ZCL_SD0015_VH_PRV`) & `ZUI_SD0015_LOG_O4`: 13 canlı F4 tipi tek `/ValueHelp` Custom Entity üzerinden expose edilip aktifleştirildi.
+- [x] `ZI_SD0015_LOG` & `ZC_SD0015_LOG` BDEF'leri: `numbering : managed`, `readonly : update`, `features : instance`, `determination enrichMasterData`, `action processGroupFlow` ve `action createSupplierInvoice parameter ZI_SD0015_INV_PARAM` aktifleştirildi.
+- [x] `ZBP_I_SD0015_LOG`: `get_instance_authorizations`, `get_instance_features`, `enrichMasterData`, `processGroupFlow` ve parametreli `createSupplierInvoice` handler'ları aktifleştirildi.
 
-### Faz 2 — Backend Çok Kalemli API Motoru (SD, E-Fatura, MM)
-- [ ] `zcl_sd0015_sd_processor.clas.abap`:
-  - Çok kalemli `create_sales_order_multi` (`/ui2/cl_json` ile), opsiyonel `WBSElement`, `SatisVergiSinifi`.
-  - `get_efatura_number` (`YY1_RTC_EINV_OUTBOUND_CS` entegrasyonu).
-- [ ] `zcl_sd0015_mm_processor.clas.abap`:
-  - Çok kalemli `create_purchase_order_multi` (dinamik `P`/`K` hesap tayini, `Supplier = Tedarikci`, `E-Fatura No` yazımı).
-  - Opsiyonel SAS hesap tayini güncelleme metodu (pop-up override için).
-  - Çok kalemli `create_supplier_invoice_multi` (zorunlu `TaxCode` + `InvoiceRefId`, dinamik KDV hesabı, `InvoicingParty = Tedarikci`).
-  - `get_mm_accounting_document` (`I_JournalEntry` `RMRP`).
-- [ ] Service Binding (`ZUI_SD0015_LOG_O4`) aktifleştir ve güncel `$metadata` dosyasını frontend `webapp/localService/mainService/metadata.xml` içine kaydet.
+### Faz 2 — Backend Çok Kalemli API Motoru (SD, E-Fatura, MM) ✅ TAMAMLANDI
+- [x] `ZCL_SD0015_SD_PROCESSOR`: Çok kalemli `create_sales_order_multi` (`/ui2/cl_json`, opsiyonel `WBSElement`, dinamik `BaseUnit`), `get_efatura_number` (`YY1_RTC_EINV_OUTBOUND_CS` / `YY1_RTC_EINV_REST`), idempotent `process_group_sd_flow` aktifleştirildi.
+- [x] `ZCL_SD0015_MM_PROCESSOR`: Çok kalemli `create_purchase_order_multi` (dinamik `P`/`K`, `Supplier = Tedarikci`, E-Fatura No `_PurchaseOrderNote` + `CorrespncExternalReference`), `update_po_account_assignment` (override PATCH), `create_supplier_invoice_multi` (dinamik KDV çarpanı, `TaxCode`, `InvoiceRefId`), `get_mm_accounting_document` (`I_JournalEntry` `RMRP`) aktifleştirildi.
+- [x] Service Binding (`ZUI_SD0015_LOG_O4`) `LogReport` ve `ValueHelp` entity'leriyle aktif/published doğrulandı.
+- [ ] Güncel `$metadata` dosyasını frontend `webapp/localService/mainService/metadata.xml` içine kaydet (Faz 5 öncesi).
 
 ### Faz 3 — Frontend İskelet + Ekran 1 (Excel Yükleme & Veri Listesi) ✅ TAMAMLANDI
 - [x] `webapp/util/ExcelHelper.js` ve `webapp/util/Formatters.js` oluşturuldu (18 kolonluk V3 şablon indir + Türkçe karakter toleranslı parse + export; statik/dummy veri yok).
@@ -690,3 +680,17 @@ Kodlamaya başlarken danışmanlardan (Mete / Cem) yazılı teyit alınması ger
 - **Console Hata & Uyarı Düzeltmeleri (OData V4 Binding + i18n Locale):**
   - `SalesReport.view.xml`, `PurchaseScreen.view.xml`, `CockpitUpload.view.xml` ve `Formatters.js`: OData V4 composite `visible` binding'lerindeki (`HATA / BAŞARILI is not a valid boolean value`) ve henüz V1 backend'de bulunmayan V3 alanlarındaki (`Type 'sap.ui.model.odata.type.Raw' does not support formatting`) tüm `FormatException` hataları `targetType: 'any'`, güvenli formatter'lar (`formatGroupKey`, `formatText`, `formatReadOnlyVisible`, `formatEditInputVisible`) ve two-way `Input` alanlarında `type: 'sap.ui.model.odata.type.String'` ile giderildi.
   - `manifest.json`: `sap.app.i18n` ve `sap.ui5.models.i18n.settings` içine `"supportedLocales": [""]` ve `"fallbackLocale": ""` eklenerek `fallback locale 'en'` uyarısı kapatıldı.
+- **Tekil Dinamik F4 Value Help Mimarisi (`ZC_SD0015_VH_CE` + `ZCL_SD0015_VH_PRV`):**
+  - 11 ayrı VH CDS yerine tek Custom Entity (`/ValueHelp`) + `VhType` & `SearchText` filtreli tek ABAP Query Provider (`ZCL_SD0015_VH_PRV`) mimarisine geçildi; `webapp/util/ValueHelpHelper.js` tek `/ValueHelp` endpoint'ine uyarlandı. Abstract Entity adı paket standardına uygun olarak `ZI_SD0015_INV_PARAM` belirlendi.
+
+### 2026-11-30 — Faz 1 & Faz 2 Tamamlandı (Backend HMX 080 Aktivasyonu)
+- **Aktifleştirilen Backend Nesneleri (`HMX 080` — `my440403-api.s4hana.cloud.sap`):**
+  - `ZSD0015_T_LOG` (`LOG_UUID` key + 11 V3 kolonu; önceki 24 test kaydı temizlenerek key dönüşümü tamamlandı).
+  - `ZI_SD0015_INV_PARAM`, `ZI_SD0015_LOG`, `ZC_SD0015_LOG`.
+  - `ZC_SD0015_VH_CE` + `ZCL_SD0015_VH_PRV` (13 canlı F4 tipi tek `/ValueHelp` üzerinden) + `ZUI_SD0015_LOG_O4` (Service Definition & Service Binding Published: `LogReport` + `ValueHelp`).
+  - `ZI_SD0015_LOG` & `ZC_SD0015_LOG` BDEF'leri.
+  - `ZCL_SD0015_SD_PROCESSOR` (çok kalemli SD + RTC E-Fatura), `ZCL_SD0015_MM_PROCESSOR` (çok kalemli SAS + P/K + E-Fatura No + override PATCH + dinamik KDV + MM Muhasebe Belgesi), `ZBP_I_SD0015_LOG`.
+- **Sıradaki Adım:** `ui5.yaml` hedef sistemini (`my440393` vs `my440403`) doğrulayıp uçtan uca **Faz 5** canlı testlerini (F4 Value Help'ler, Şablon İndir/Yükle/Düzenle/Kaydet, Satış Raporu, Satınalma Ekranı & Fatura Pop-up) çalıştırmak ve deploy etmek.
+- **UI Sadeleştirme:** `SalesReport.view.xml`, `PurchaseScreen.view.xml` ve `SupplierInvoiceDialog.fragment.xml` içindeki gereksiz input/tarih placeholder'ları kaldırıldı.
+- **Pop-Up Modernizasyonu & Tam Kayıt Detayı:** `RowDetailDialog.fragment.xml`, `SupplierInvoiceDialog.fragment.xml` ve `style.css` yeniden düzenlendi (`headerMode="Inline"` kesilmesiz sekmeler, ayırıcılı özet metrik blokları, tek satır `SimpleForm` etiketleri, dengeli pencere yüksekliği); `SalesReport` & `PurchaseScreen` detay açılışında tam OData kaydı (`$$ownRequest: true`) okunarak `UploadId`, `LogUuid`, `LocalCreatedBy/At` vb. alanların eksiksiz dolması sağlandı; çift tıklama/çift event kaynaklı `duplicate id 'detailTabBar'` hatası tekil fragment promise (`_pDetailDialog` / `_pInvoiceDialog`) ve tek `itemPress` bağlantısıyla giderildi.
+- **Doğrudan OData V4 Çağrıları (`$direct`):** `manifest.json` varsayılan OData V4 modeline `"groupId": "$direct"` ve `"updateGroupId": "$direct"` eklenerek tüm isteklerin `$batch` yerine doğrudan ayrı HTTP çağrıları olarak izlenebilmesi sağlandı.

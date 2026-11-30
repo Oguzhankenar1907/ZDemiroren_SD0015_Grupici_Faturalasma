@@ -49,7 +49,6 @@
                                 showValueHelp="true"
                                 valueHelpRequest=".onValueHelpRequest"
                                 app:vhType="PurchaseOrder"
-                                placeholder="{i18n>purchaseFilterSasPlaceholder}"
                                 submit=".onFilterSearch"/>
                         </VBox>
 
@@ -70,7 +69,6 @@
                                 showValueHelp="true"
                                 valueHelpRequest=".onValueHelpRequest"
                                 app:vhType="CompanyCode"
-                                placeholder="{i18n>salesFilterKaynakPlaceholder}"
                                 submit=".onFilterSearch"/>
                         </VBox>
 
@@ -82,7 +80,6 @@
                                 showValueHelp="true"
                                 valueHelpRequest=".onValueHelpRequest"
                                 app:vhType="CompanyCode"
-                                placeholder="{i18n>salesFilterHedefPlaceholder}"
                                 submit=".onFilterSearch"/>
                         </VBox>
 
@@ -101,8 +98,7 @@
                             <Label text="{i18n>colKayitTarihi}"/>
                             <DateRangeSelection
                                 id="purFilterKayitTarihi"
-                                displayFormat="dd.MM.yyyy"
-                                placeholder="{i18n>salesFilterDatePlaceholder}"/>
+                                displayFormat="dd.MM.yyyy"/>
                         </VBox>
 
                         <HBox class="filterActionGroup">

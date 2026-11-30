@@ -205,7 +205,21 @@ sap.ui.define([
             if (!oContext) {
                 return;
             }
-            await this._openDetailDialog(oContext.getObject());
+            const oFullData = await this._loadFullRowData(oContext);
+            await this._openDetailDialog(oFullData);
+        },
+
+        async _loadFullRowData(oContext) {
+            const oBase = Object.assign({}, oContext.getObject());
+            try {
+                const oModel = this.getView().getModel();
+                const oFullCtx = oModel.bindContext(oContext.getPath(), null, { $$ownRequest: true });
+                const oFresh = await oFullCtx.requestObject();
+                oFullCtx.destroy();
+                return Object.assign(oBase, oFresh || {});
+            } catch {
+                return oBase;
+            }
         },
 
         _extractContext(oEvent) {
@@ -221,11 +235,12 @@ sap.ui.define([
         },
 
         async _openDetailDialog(oRowData) {
-            if (!this._oDetailDialog) {
-                this._oDetailDialog = await this.loadFragment({
+            if (!this._pDetailDialog) {
+                this._pDetailDialog = this.loadFragment({
                     name: "com.demiroren.golive.zsd0015grupicifatura.view.fragment.RowDetailDialog"
                 });
             }
+            this._oDetailDialog = await this._pDetailDialog;
 
             let oDetailModel = this.getView().getModel("detailModel");
             if (!oDetailModel) {

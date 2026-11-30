@@ -6,88 +6,60 @@ sap.ui.define([
 ], (SelectDialog, StandardListItem, Filter, FilterOperator) => {
     "use strict";
 
-    // Tüm F4 Value Help tanımları — Backend ZUI_SD0015_LOG_O4 servisinden canlı OData V4 ile beslenir
+    // Tüm F4 Value Help tanımları — Tek canlı OData V4 Custom Entity (/ValueHelp) üzerinden VhType ile beslenir
+    const VH_ENTITY_SET = "/ValueHelp";
+
     const VH_CONFIGS = {
         CompanyCode: {
-            entitySet: "/CompanyCodeVH",
-            keyField: "CompanyCode",
-            descField: "CompanyCodeName",
+            vhType: "COMPANY_CODE",
             titleKey: "vhCompanyCodeTitle"
         },
         Material: {
-            entitySet: "/MaterialVH",
-            keyField: "Product",
-            descField: "ProductName",
+            vhType: "MATERIAL",
             titleKey: "vhMaterialTitle"
         },
         CostCenter: {
-            entitySet: "/CostCenterVH",
-            keyField: "CostCenter",
-            descField: "CostCenterName",
-            infoField: "ControllingArea",
+            vhType: "COST_CENTER",
             titleKey: "vhCostCenterTitle"
         },
         WbsElement: {
-            entitySet: "/WbsElementVH",
-            keyField: "WBSElementExternalID",
-            descField: "WBSDescription",
+            vhType: "WBS",
             titleKey: "vhWbsElementTitle"
         },
         GLAccount: {
-            entitySet: "/GLAccountVH",
-            keyField: "GLAccount",
-            descField: "GLAccountName",
-            infoField: "ChartOfAccounts",
+            vhType: "GL_ACCOUNT",
             titleKey: "vhGLAccountTitle"
         },
         ProfitCenter: {
-            entitySet: "/ProfitCenterVH",
-            keyField: "ProfitCenter",
-            descField: "ProfitCenterName",
-            infoField: "ControllingArea",
+            vhType: "PROFIT_CENTER",
             titleKey: "vhProfitCenterTitle"
         },
         PurchasingGroup: {
-            entitySet: "/PurchasingGroupVH",
-            keyField: "PurchasingGroup",
-            descField: "PurchasingGroupName",
+            vhType: "PURCH_GROUP",
             titleKey: "vhPurchasingGroupTitle"
         },
         SalesOrganization: {
-            entitySet: "/SalesOrgVH",
-            keyField: "SalesOrganization",
-            descField: "SalesOrganizationName",
+            vhType: "SALES_ORG",
             titleKey: "vhSalesOrgTitle"
         },
         DistributionChannel: {
-            entitySet: "/DistChannelVH",
-            keyField: "DistributionChannel",
-            descField: "DistributionChannelName",
+            vhType: "DIST_CHANNEL",
             titleKey: "vhDistChannelTitle"
         },
         SalesDocType: {
-            entitySet: "/SalesDocTypeVH",
-            keyField: "SalesDocumentType",
-            descField: "SalesDocumentTypeName",
+            vhType: "SALES_DOC_TYPE",
             titleKey: "vhSalesDocTypeTitle"
         },
         Currency: {
-            entitySet: "/CurrencyVH",
-            keyField: "Currency",
-            descField: "CurrencyName",
+            vhType: "CURRENCY",
             titleKey: "vhCurrencyTitle"
         },
         TaxCode: {
-            entitySet: "/TaxCodeVH",
-            keyField: "TaxCode",
-            descField: "TaxCodeName",
+            vhType: "TAX_CODE",
             titleKey: "vhTaxCodeTitle"
         },
         PurchaseOrder: {
-            entitySet: "/PurchaseOrderVH",
-            keyField: "SatinalmaBelgesi",
-            descField: "Malzeme",
-            infoField: "HedefSirket",
+            vhType: "PURCHASE_ORDER",
             titleKey: "vhPurchaseOrderTitle"
         }
     };
@@ -109,18 +81,15 @@ sap.ui.define([
         }
     }
 
-    function buildSearchFilter(oConfig, sSearchValue) {
-        const sTrimmed = String(sSearchValue || "").trim();
-        if (!sTrimmed) {
-            return [];
-        }
-        const aOrFilters = [
-            new Filter(oConfig.keyField, FilterOperator.Contains, sTrimmed)
+    function buildFilters(oConfig, sSearchValue) {
+        const aFilters = [
+            new Filter("VhType", FilterOperator.EQ, oConfig.vhType)
         ];
-        if (oConfig.descField) {
-            aOrFilters.push(new Filter(oConfig.descField, FilterOperator.Contains, sTrimmed));
+        const sTrimmed = String(sSearchValue || "").trim();
+        if (sTrimmed) {
+            aFilters.push(new Filter("SearchText", FilterOperator.EQ, sTrimmed));
         }
-        return [new Filter({ filters: aOrFilters, and: false })];
+        return aFilters;
     }
 
     return {
@@ -143,26 +112,26 @@ sap.ui.define([
                 growing: true,
                 growingThreshold: 50,
                 rememberSelections: false,
-                contentWidth: "34rem",
+                contentWidth: "36rem",
                 search: (oSearchEvent) => {
                     const sValue = oSearchEvent.getParameter("value");
                     const oBinding = oSearchEvent.getParameter("itemsBinding");
                     if (oBinding) {
-                        oBinding.filter(buildSearchFilter(oConfig, sValue));
+                        oBinding.filter(buildFilters(oConfig, sValue));
                     }
                 },
                 liveChange: (oLiveEvent) => {
                     const sValue = oLiveEvent.getParameter("value");
                     const oBinding = oLiveEvent.getParameter("itemsBinding");
                     if (oBinding) {
-                        oBinding.filter(buildSearchFilter(oConfig, sValue));
+                        oBinding.filter(buildFilters(oConfig, sValue));
                     }
                 },
                 confirm: (oConfirmEvent) => {
                     const oSelectedItem = oConfirmEvent.getParameter("selectedItem");
                     if (oSelectedItem) {
                         const oCtx = oSelectedItem.getBindingContext();
-                        const sKeyVal = oCtx ? oCtx.getProperty(oConfig.keyField) : oSelectedItem.getTitle();
+                        const sKeyVal = oCtx ? oCtx.getProperty("Code") : oSelectedItem.getTitle();
                         applySelectionToInput(oInput, String(sKeyVal || ""));
                     }
                     oDialog.destroy();
@@ -175,18 +144,20 @@ sap.ui.define([
             oView.addDependent(oDialog);
 
             const oTemplate = new StandardListItem({
-                title: `{${oConfig.keyField}}`,
-                description: oConfig.descField ? `{${oConfig.descField}}` : "",
-                info: oConfig.infoField ? `{${oConfig.infoField}}` : "",
+                title: "{Code}",
+                description: "{Description}",
+                info: "{ExtraInfo}",
                 type: "Active"
             });
 
+            const sCurrentVal = oInput.getValue ? oInput.getValue().trim() : "";
+
             oDialog.bindAggregation("items", {
-                path: oConfig.entitySet,
+                path: VH_ENTITY_SET,
+                filters: buildFilters(oConfig, sCurrentVal),
                 template: oTemplate
             });
 
-            const sCurrentVal = oInput.getValue ? oInput.getValue().trim() : "";
             oDialog.open(sCurrentVal);
         }
     };

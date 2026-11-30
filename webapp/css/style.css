@@ -547,26 +547,257 @@ html, body, #container, #container-uiarea, .appShellContainer {
     backdrop-filter: blur(2px);
 }
 
+.detailDialogBody {
+    padding: 1.15rem 1.35rem 1.25rem 1.35rem !important;
+    gap: 1rem !important;
+    background-color: #f8fafc !important;
+}
+
+.modernDialogHeaderBar {
+    padding: 0 0.75rem !important;
+    border-bottom: 1px solid var(--sd-border) !important;
+}
+
+.dialogHeaderTitleWrap {
+    gap: 0.55rem !important;
+}
+
 .detailSummaryBox {
-    background: linear-gradient(135deg, #f8fafd 0%, #eff6ff 100%) !important;
+    background: linear-gradient(135deg, #ffffff 0%, #eff6ff 100%) !important;
     border: 1px solid #dbe7f5 !important;
     border-radius: var(--sd-radius-md) !important;
-    padding: 0.9rem 1.2rem !important;
+    padding: 1rem 1.25rem !important;
+    gap: 1.25rem !important;
     box-shadow: var(--sd-shadow-sm) !important;
+}
+
+.detailSummaryIdentity {
+    gap: 0.85rem !important;
+}
+
+.detailIconBadge {
+    width: 2.75rem !important;
+    height: 2.75rem !important;
+    border-radius: 10px !important;
+    background-color: #e0edff !important;
+    border: 1px solid #bfdbfe !important;
+    flex-shrink: 0 !important;
+}
+
+.detailIdentityText {
+    gap: 0.2rem !important;
 }
 
 .detailProductTitle {
     font-size: 1.05rem !important;
     color: var(--sd-primary-dark) !important;
     font-weight: 700 !important;
+    line-height: 1.25 !important;
+}
+
+.detailSubMeta {
+    font-size: 0.8rem !important;
+    color: var(--sd-text-muted) !important;
+}
+
+.detailMetricsGroup {
+    gap: 1.5rem !important;
+}
+
+.detailMetricBlock {
+    gap: 0.25rem !important;
+    padding-left: 1.15rem !important;
+    border-left: 1px solid #dbe7f5 !important;
+}
+
+.detailMetricBlock:first-child {
+    padding-left: 0 !important;
+    border-left: none !important;
+}
+
+.detailMetricValue {
+    font-size: 0.92rem !important;
+    font-weight: 700 !important;
+    color: var(--sd-text-main) !important;
 }
 
 .detailMutedText {
-    font-size: 0.72rem !important;
+    font-size: 0.7rem !important;
     color: var(--sd-text-muted) !important;
     text-transform: uppercase !important;
     letter-spacing: 0.04em !important;
     font-weight: 600 !important;
+}
+
+.detailStatusStrip {
+    margin-bottom: 0.75rem !important;
+}
+
+.modernDetailTabBar .sapMITH {
+    background-color: #ffffff !important;
+    border: 1px solid var(--sd-border) !important;
+    border-bottom: none !important;
+    border-radius: var(--sd-radius-md) var(--sd-radius-md) 0 0 !important;
+    padding: 0 0.75rem !important;
+}
+
+.modernDetailTabBar .sapMITBFilter {
+    margin-right: 0.75rem !important;
+}
+
+.modernDetailTabBar .sapMITBText {
+    font-weight: 600 !important;
+    max-width: none !important;
+}
+
+.modernDetailTabBar .sapMITBContent {
+    background-color: #ffffff !important;
+    border: 1px solid var(--sd-border) !important;
+    border-radius: 0 0 var(--sd-radius-md) var(--sd-radius-md) !important;
+    padding: 0 !important;
+}
+
+.detailTabInner {
+    padding: 1.1rem 1.25rem 1.25rem 1.25rem !important;
+}
+
+.detailFormCard {
+    background-color: #ffffff !important;
+    border: 1px solid var(--sd-border) !important;
+    border-radius: var(--sd-radius-md) !important;
+    padding: 0.85rem 1.15rem !important;
+}
+
+.modernDetailForm .sapUiFormResGridCont {
+    padding-top: 0.25rem !important;
+    padding-bottom: 0.25rem !important;
+}
+
+.modernDetailForm .sapUiFormTitle {
+    font-size: 0.92rem !important;
+    font-weight: 700 !important;
+    color: var(--sd-text-main) !important;
+    border-bottom: 1px solid var(--sd-border) !important;
+    padding-bottom: 0.35rem !important;
+    margin-bottom: 0.6rem !important;
+}
+
+.modernDetailForm .sapUiFormElementLbl .sapMLabel {
+    color: #475569 !important;
+    font-weight: 600 !important;
+    padding-right: 0.65rem !important;
+    white-space: nowrap !important;
+}
+
+.modernDetailForm .sapUiRGLContainerCont {
+    padding-right: 1rem !important;
+}
+
+/* Sistem Bilgileri (Audit) Modern Kart Izgarası */
+.detailAuditContainer {
+    gap: 0.9rem !important;
+}
+
+.detailAuditIdCard {
+    background-color: #f8fafc !important;
+    border: 1px solid var(--sd-border) !important;
+    border-radius: var(--sd-radius-md) !important;
+    padding: 0.85rem 1.05rem !important;
+    gap: 0.65rem !important;
+}
+
+.detailAuditIdRow {
+    display: grid !important;
+    grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr)) !important;
+    gap: 0.85rem 1.25rem !important;
+    width: 100% !important;
+}
+
+.detailAuditField {
+    gap: 0.25rem !important;
+    min-width: 0 !important;
+}
+
+.detailAuditFieldLabel {
+    font-size: 0.72rem !important;
+    font-weight: 600 !important;
+    text-transform: uppercase !important;
+    letter-spacing: 0.04em !important;
+    color: var(--sd-text-muted) !important;
+}
+
+.detailAuditCodeBadge {
+    font-family: Consolas, "Courier New", monospace !important;
+    font-size: 0.82rem !important;
+    font-weight: 600 !important;
+    color: #1e293b !important;
+    background-color: #ffffff !important;
+    border: 1px solid #dbe2ea !important;
+    border-radius: 6px !important;
+    padding: 0.3rem 0.6rem !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    display: inline-block !important;
+}
+
+.detailAuditCardsGrid {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 0.9rem !important;
+    width: 100% !important;
+}
+
+.detailAuditCard {
+    background-color: #ffffff !important;
+    border: 1px solid var(--sd-border) !important;
+    border-radius: var(--sd-radius-md) !important;
+    padding: 0.9rem 1.05rem !important;
+    gap: 0.7rem !important;
+}
+
+.detailAuditCardHeader {
+    gap: 0.5rem !important;
+    padding-bottom: 0.5rem !important;
+    border-bottom: 1px solid #eef2f6 !important;
+}
+
+.detailAuditCardTitle {
+    font-size: 0.88rem !important;
+    font-weight: 700 !important;
+    color: var(--sd-text-main) !important;
+}
+
+.detailAuditMetaRow {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 0.75rem !important;
+}
+
+.detailAuditMetaKey {
+    font-size: 0.82rem !important;
+    font-weight: 600 !important;
+    color: #64748b !important;
+    white-space: nowrap !important;
+}
+
+.detailAuditMetaVal {
+    font-size: 0.85rem !important;
+    font-weight: 600 !important;
+    color: #0f172a !important;
+    white-space: nowrap !important;
+}
+
+@media (max-width: 680px) {
+    .detailAuditCardsGrid {
+        grid-template-columns: 1fr !important;
+    }
+}
+
+.modernDetailDialog .sapMDialogFooter .sapMIBar {
+    padding: 0.35rem 0.85rem !important;
+    border-top: 1px solid var(--sd-border) !important;
 }
 
 /* ==========================================================================

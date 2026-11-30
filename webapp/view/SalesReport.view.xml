@@ -52,7 +52,6 @@
                             showValueHelp="true"
                             valueHelpRequest=".onValueHelpRequest"
                             app:vhType="CompanyCode"
-                            placeholder="{i18n>salesFilterKaynakPlaceholder}"
                             submit=".onFilterSearch"/>
                     </VBox>
 
@@ -64,7 +63,6 @@
                             showValueHelp="true"
                             valueHelpRequest=".onValueHelpRequest"
                             app:vhType="CompanyCode"
-                            placeholder="{i18n>salesFilterHedefPlaceholder}"
                             submit=".onFilterSearch"/>
                     </VBox>
 
@@ -72,8 +70,7 @@
                         <Label text="{i18n>colKayitTarihi}"/>
                         <DateRangeSelection
                             id="salesFilterKayitTarihi"
-                            displayFormat="dd.MM.yyyy"
-                            placeholder="{i18n>salesFilterDatePlaceholder}"/>
+                            displayFormat="dd.MM.yyyy"/>
                     </VBox>
 
                     <HBox class="filterActionGroup">
@@ -180,7 +177,6 @@
                             <ColumnListItem
                                 vAlign="Middle"
                                 type="Navigation"
-                                press=".onRowDetailPress"
                                 tooltip="{i18n>salesRowTooltip}">
                                 <cells>
                                     <Link text="{parts: [{path: 'GrupId', targetType: 'any'}, {path: 'SiraNo', targetType: 'any'}], formatter: '.formatter.formatGroupKey'}" press=".onRowDetailPress" class="sapUiBoldText siraNoLink"/>

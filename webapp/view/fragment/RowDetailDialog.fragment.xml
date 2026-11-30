@@ -4,52 +4,56 @@
     xmlns:form="sap.ui.layout.form">
     <Dialog
         id="rowDetailDialog"
-        title="{i18n>detailTitle} ({i18n>colGrupId}: {= ${detailModel>/GrupId} || ${detailModel>/SiraNo} || '—' })"
-        icon="sap-icon://inspection"
-        contentWidth="58rem"
-        contentHeight="40rem"
+        class="modernDetailDialog"
+        contentWidth="62rem"
         resizable="true"
         draggable="true">
         <customHeader>
-            <Bar>
+            <Bar class="modernDialogHeaderBar">
                 <contentLeft>
-                    <core:Icon src="sap-icon://document-text" class="sapUiTinyMarginBegin"/>
-                    <Title
-                        text="{i18n>detailTitle} — {i18n>colGrupId}: {= ${detailModel>/GrupId} || ${detailModel>/SiraNo} || '—' } / {i18n>colKalemNo}: {= ${detailModel>/KalemNo} || '—' }"
-                        titleStyle="H5"/>
+                    <HBox alignItems="Center" class="dialogHeaderTitleWrap">
+                        <core:Icon src="sap-icon://document-text" size="1.1rem" color="#0052cc"/>
+                        <Title
+                            text="{i18n>detailTitle} — {i18n>colGrupId}: {= ${detailModel>/GrupId} || ${detailModel>/SiraNo} || '—' } / {i18n>colKalemNo}: {= ${detailModel>/KalemNo} || '—' }"
+                            titleStyle="H5"/>
+                    </HBox>
                 </contentLeft>
                 <contentRight>
                     <Button
                         icon="sap-icon://copy"
                         text="{i18n>btnCopyDetails}"
+                        type="Transparent"
                         press=".onCopyRowDetails"/>
                 </contentRight>
             </Bar>
         </customHeader>
         <content>
-            <VBox class="sapUiSmallMargin">
+            <VBox class="detailDialogBody">
                 <!-- Üst Özet Kartı -->
-                <HBox wrap="Wrap" alignItems="Center" justifyContent="SpaceBetween" class="detailSummaryBox sapUiSmallMarginBottom">
-                    <HBox alignItems="Center">
-                        <core:Icon src="sap-icon://product" size="2rem" color="#004ea8" class="sapUiSmallMarginEnd"/>
-                        <VBox>
-                            <Text text="{detailModel>/Malzeme}" class="sapUiBoldText detailProductTitle"/>
-                            <Text text="{i18n>colKayitTarihi}: {path: 'detailModel>/KayitTarihi', formatter: '.formatter.formatDisplayDate'}  •  Upload Id: {= ${detailModel>/UploadId} ? ${detailModel>/UploadId} : '—' }"/>
+                <HBox wrap="Wrap" alignItems="Center" justifyContent="SpaceBetween" class="detailSummaryBox">
+                    <HBox alignItems="Center" class="detailSummaryIdentity">
+                        <VBox alignItems="Center" justifyContent="Center" class="detailIconBadge">
+                            <core:Icon src="sap-icon://product" size="1.4rem" color="#0052cc"/>
+                        </VBox>
+                        <VBox class="detailIdentityText">
+                            <Text text="{detailModel>/Malzeme}" class="detailProductTitle"/>
+                            <Text text="{i18n>colKayitTarihi}: {path: 'detailModel>/KayitTarihi', formatter: '.formatter.formatDisplayDate'}  •  Upload Id: {= ${detailModel>/UploadId} ? ${detailModel>/UploadId} : '—' }" class="detailSubMeta"/>
                         </VBox>
                     </HBox>
-                    <HBox alignItems="Center">
-                        <VBox class="sapUiMediumMarginEnd" alignItems="End">
+
+                    <HBox wrap="Wrap" alignItems="Center" class="detailMetricsGroup">
+                        <VBox class="detailMetricBlock" alignItems="End">
                             <Text text="{i18n>detailLblQtyAmount}" class="detailMutedText"/>
-                            <Text text="{detailModel>/Miktar}  •  {detailModel>/Tutar} {detailModel>/ParaBirimi}" class="sapUiBoldText"/>
+                            <Text text="{detailModel>/Miktar}  •  {detailModel>/Tutar} {detailModel>/ParaBirimi}" class="detailMetricValue"/>
                         </VBox>
-                        <VBox class="sapUiTinyMarginEnd" alignItems="Center">
+                        <VBox class="detailMetricBlock" alignItems="Start">
                             <Text text="{i18n>detailLblSdStatus}" class="detailMutedText"/>
                             <ObjectStatus
                                 text="{= ${detailModel>/SdStatus} ? ${detailModel>/SdStatus} : ${i18n>statusWaiting} }"
                                 state="{= ${detailModel>/SdStatus} === 'BAŞARILI' ? 'Success' : (${detailModel>/SdStatus} === 'HATA' ? 'Error' : 'None')}"
                                 icon="{= ${detailModel>/SdStatus} === 'BAŞARILI' ? 'sap-icon://sys-enter-2' : (${detailModel>/SdStatus} === 'HATA' ? 'sap-icon://error' : 'sap-icon://pending')}"/>
                         </VBox>
-                        <VBox alignItems="Center">
+                        <VBox class="detailMetricBlock" alignItems="Start">
                             <Text text="{i18n>detailLblMmStatus}" class="detailMutedText"/>
                             <ObjectStatus
                                 text="{= ${detailModel>/MmStatus} ? ${detailModel>/MmStatus} : ${i18n>statusWaiting} }"
@@ -59,70 +63,83 @@
                     </HBox>
                 </HBox>
 
-                <!-- Detay Sekmeleri -->
-                <IconTabBar id="detailTabBar" expanded="true" applyContentPadding="false" class="sapUiNoContentPadding">
+                <!-- Ferah Inline Sekmeler (Kesilmesiz) -->
+                <IconTabBar
+                    id="detailTabBar"
+                    headerMode="Inline"
+                    expanded="true"
+                    stretchContentHeight="false"
+                    applyContentPadding="false"
+                    class="modernDetailTabBar">
                     <items>
                         <!-- 1. GENEL -->
                         <IconTabFilter text="{i18n>detailTabGeneral}" icon="sap-icon://activity-items" key="general">
-                            <form:SimpleForm
-                                layout="ResponsiveGridLayout"
-                                labelSpanXL="4" labelSpanL="4" labelSpanM="4" labelSpanS="12"
-                                columnsXL="2" columnsL="2" columnsM="2"
-                                editable="false"
-                                class="sapUiSmallMarginTop">
-                                <form:content>
-                                    <core:Title text="{i18n>detailSecGroupOrg}"/>
-                                    <Label text="{i18n>colGrupId} / {i18n>colKalemNo}"/>
-                                    <Text text="{= ${detailModel>/GrupId} || ${detailModel>/SiraNo} || '—' } / {= ${detailModel>/KalemNo} || '—' }"/>
+                            <VBox class="detailTabInner">
+                                <form:SimpleForm
+                                    layout="ResponsiveGridLayout"
+                                    adjustLabelSpan="false"
+                                    labelSpanXL="6" labelSpanL="6" labelSpanM="6" labelSpanS="12"
+                                    emptySpanXL="0" emptySpanL="0" emptySpanM="0" emptySpanS="0"
+                                    columnsXL="2" columnsL="2" columnsM="2"
+                                    editable="false"
+                                    class="modernDetailForm">
+                                    <form:content>
+                                        <core:Title text="{i18n>detailSecGroupOrg}"/>
+                                        <Label text="{i18n>colGrupId} / {i18n>colKalemNo}"/>
+                                        <Text text="{= ${detailModel>/GrupId} || ${detailModel>/SiraNo} || '—' } / {= ${detailModel>/KalemNo} || '—' }"/>
 
-                                    <Label text="{i18n>colKaynakSirket} / {i18n>colKaynakUy}"/>
-                                    <Text text="{detailModel>/KaynakSirket} / {= ${detailModel>/KaynakUy} ? ${detailModel>/KaynakUy} : '—' }"/>
+                                        <Label text="{i18n>colKaynakSirket} / {i18n>colKaynakUy}"/>
+                                        <Text text="{detailModel>/KaynakSirket} / {= ${detailModel>/KaynakUy} ? ${detailModel>/KaynakUy} : '—' }"/>
 
-                                    <Label text="{i18n>colTedarikci}"/>
-                                    <Text text="{= ${detailModel>/Tedarikci} ? ${detailModel>/Tedarikci} : '—' }"/>
+                                        <Label text="{i18n>colTedarikci}"/>
+                                        <Text text="{= ${detailModel>/Tedarikci} ? ${detailModel>/Tedarikci} : '—' }"/>
 
-                                    <Label text="{i18n>colHedefSirket} / {i18n>colHedefUy}"/>
-                                    <Text text="{detailModel>/HedefSirket} / {= ${detailModel>/HedefUy} ? ${detailModel>/HedefUy} : '—' }"/>
+                                        <Label text="{i18n>colHedefSirket} / {i18n>colHedefUy}"/>
+                                        <Text text="{detailModel>/HedefSirket} / {= ${detailModel>/HedefUy} ? ${detailModel>/HedefUy} : '—' }"/>
 
-                                    <Label text="{i18n>colMusteri}"/>
-                                    <Text text="{= ${detailModel>/Musteri} ? ${detailModel>/Musteri} : '—' }"/>
+                                        <Label text="{i18n>colMusteri}"/>
+                                        <Text text="{= ${detailModel>/Musteri} ? ${detailModel>/Musteri} : '—' }"/>
 
-                                    <Label text="{i18n>colSatinalmaGrubu}"/>
-                                    <Text text="{detailModel>/SatinalmaGrubu}"/>
+                                        <Label text="{i18n>colSatinalmaGrubu}"/>
+                                        <Text text="{detailModel>/SatinalmaGrubu}"/>
 
-                                    <core:Title text="{i18n>detailSecMatFin}"/>
-                                    <Label text="{i18n>colMalzeme}"/>
-                                    <Text text="{detailModel>/Malzeme}"/>
+                                        <core:Title text="{i18n>detailSecMatFin}"/>
+                                        <Label text="{i18n>colMalzeme}"/>
+                                        <Text text="{detailModel>/Malzeme}"/>
 
-                                    <Label text="{i18n>colMiktar}"/>
-                                    <Text text="{detailModel>/Miktar}"/>
+                                        <Label text="{i18n>colMiktar}"/>
+                                        <Text text="{detailModel>/Miktar}"/>
 
-                                    <Label text="{i18n>colTutar}"/>
-                                    <Text text="{detailModel>/Tutar} {detailModel>/ParaBirimi}"/>
+                                        <Label text="{i18n>colTutar}"/>
+                                        <Text text="{detailModel>/Tutar} {detailModel>/ParaBirimi}"/>
 
-                                    <Label text="{i18n>colSatisVergiSinifi}"/>
-                                    <Text text="{= ${detailModel>/SatisVergiSinifi} ? ${detailModel>/SatisVergiSinifi} : '—' }"/>
+                                        <Label text="{i18n>colSatisVergiSinifi}"/>
+                                        <Text text="{= ${detailModel>/SatisVergiSinifi} ? ${detailModel>/SatisVergiSinifi} : '—' }"/>
 
-                                    <Label text="{i18n>colKayitTarihi}"/>
-                                    <Text text="{path: 'detailModel>/KayitTarihi', formatter: '.formatter.formatDisplayDate'}"/>
-                                </form:content>
-                            </form:SimpleForm>
+                                        <Label text="{i18n>colKayitTarihi}"/>
+                                        <Text text="{path: 'detailModel>/KayitTarihi', formatter: '.formatter.formatDisplayDate'}"/>
+                                    </form:content>
+                                </form:SimpleForm>
+                            </VBox>
                         </IconTabFilter>
 
                         <!-- 2. SATIŞ (SD) & E-FATURA -->
                         <IconTabFilter text="{i18n>detailTabSd}" icon="sap-icon://sales-order" key="sd">
-                            <VBox class="sapUiSmallMargin">
+                            <VBox class="detailTabInner">
                                 <MessageStrip
                                     text="{= ${detailModel>/SdMessage} ? ${detailModel>/SdMessage} : ${i18n>detailNoProcessYet} }"
                                     type="{= ${detailModel>/SdStatus} === 'BAŞARILI' ? 'Success' : (${detailModel>/SdStatus} === 'HATA' ? 'Error' : 'Information')}"
                                     showIcon="true"
-                                    class="sapUiSmallMarginBottom"/>
+                                    class="detailStatusStrip"/>
 
                                 <form:SimpleForm
                                     layout="ResponsiveGridLayout"
-                                    labelSpanXL="4" labelSpanL="4" labelSpanM="4" labelSpanS="12"
+                                    adjustLabelSpan="false"
+                                    labelSpanXL="6" labelSpanL="6" labelSpanM="6" labelSpanS="12"
+                                    emptySpanXL="0" emptySpanL="0" emptySpanM="0" emptySpanS="0"
                                     columnsXL="2" columnsL="2" columnsM="2"
-                                    editable="false">
+                                    editable="false"
+                                    class="modernDetailForm">
                                     <form:content>
                                         <core:Title text="{i18n>detailSecSdStruct}"/>
                                         <Label text="{i18n>colSatisOrg}"/>
@@ -159,18 +176,21 @@
 
                         <!-- 3. SATINALMA (MM) -->
                         <IconTabFilter text="{i18n>detailTabMm}" icon="sap-icon://supplier" key="mm">
-                            <VBox class="sapUiSmallMargin">
+                            <VBox class="detailTabInner">
                                 <MessageStrip
                                     text="{= ${detailModel>/MmMessage} ? ${detailModel>/MmMessage} : ${i18n>detailNoProcessYet} }"
                                     type="{= ${detailModel>/MmStatus} === 'BAŞARILI' ? 'Success' : (${detailModel>/MmStatus} === 'HATA' ? 'Error' : 'Information')}"
                                     showIcon="true"
-                                    class="sapUiSmallMarginBottom"/>
+                                    class="detailStatusStrip"/>
 
                                 <form:SimpleForm
                                     layout="ResponsiveGridLayout"
-                                    labelSpanXL="4" labelSpanL="4" labelSpanM="4" labelSpanS="12"
+                                    adjustLabelSpan="false"
+                                    labelSpanXL="6" labelSpanL="6" labelSpanM="6" labelSpanS="12"
+                                    emptySpanXL="0" emptySpanL="0" emptySpanM="0" emptySpanS="0"
                                     columnsXL="2" columnsL="2" columnsM="2"
-                                    editable="false">
+                                    editable="false"
+                                    class="modernDetailForm">
                                     <form:content>
                                         <core:Title text="{i18n>detailSecMmAcct}"/>
                                         <Label text="{i18n>detailLblAcctCat}"/>
@@ -204,31 +224,58 @@
 
                         <!-- 4. SİSTEM BİLGİLERİ -->
                         <IconTabFilter text="{i18n>detailTabAudit}" icon="sap-icon://history" key="audit">
-                            <form:SimpleForm
-                                layout="ResponsiveGridLayout"
-                                labelSpanXL="4" labelSpanL="4" labelSpanM="4" labelSpanS="12"
-                                columnsXL="2" columnsL="2" columnsM="2"
-                                editable="false"
-                                class="sapUiSmallMarginTop">
-                                <form:content>
-                                    <core:Title text="{i18n>detailSecAudit}"/>
-                                    <Label text="{i18n>detailLblLogUuid}"/>
-                                    <Text text="{= ${detailModel>/LogUuid} ? ${detailModel>/LogUuid} : '—' }"/>
+                            <VBox class="detailTabInner detailAuditContainer">
+                                <!-- Üst Kart: Teknik Kayıt Kimliği (Tek satır monospace, kırılmasız) -->
+                                <VBox class="detailAuditIdCard">
+                                    <HBox alignItems="Center" class="detailAuditCardHeader">
+                                        <core:Icon src="sap-icon://key" size="0.95rem" color="#0052cc"/>
+                                        <Text text="{i18n>detailSecTechId}" class="detailAuditCardTitle"/>
+                                    </HBox>
+                                    <HBox class="detailAuditIdRow" renderType="Bare">
+                                        <VBox class="detailAuditField">
+                                            <Text text="{i18n>detailLblLogUuid}" class="detailAuditFieldLabel"/>
+                                            <Text text="{= ${detailModel>/LogUuid} ? ${detailModel>/LogUuid} : '—' }" class="detailAuditCodeBadge"/>
+                                        </VBox>
+                                        <VBox class="detailAuditField">
+                                            <Text text="{i18n>detailLblUploadId}" class="detailAuditFieldLabel"/>
+                                            <Text text="{= ${detailModel>/UploadId} ? ${detailModel>/UploadId} : '—' }" class="detailAuditCodeBadge"/>
+                                        </VBox>
+                                    </HBox>
+                                </VBox>
 
-                                    <Label text="{i18n>detailLblCreatedBy}"/>
-                                    <Text text="{detailModel>/LocalCreatedBy}"/>
+                                <!-- Alt Satır: Oluşturma & Son Değişiklik Kartları -->
+                                <HBox class="detailAuditCardsGrid" renderType="Bare">
+                                    <VBox class="detailAuditCard">
+                                        <HBox alignItems="Center" class="detailAuditCardHeader">
+                                            <core:Icon src="sap-icon://add-document" size="0.95rem" color="#059669"/>
+                                            <Text text="{i18n>detailSecAudit}" class="detailAuditCardTitle"/>
+                                        </HBox>
+                                        <HBox class="detailAuditMetaRow" alignItems="Center" justifyContent="SpaceBetween">
+                                            <Text text="{i18n>detailLblUser}" class="detailAuditMetaKey"/>
+                                            <Text text="{= ${detailModel>/LocalCreatedBy} ? ${detailModel>/LocalCreatedBy} : '—' }" class="detailAuditMetaVal"/>
+                                        </HBox>
+                                        <HBox class="detailAuditMetaRow" alignItems="Center" justifyContent="SpaceBetween">
+                                            <Text text="{i18n>detailLblTimestamp}" class="detailAuditMetaKey"/>
+                                            <Text text="{path: 'detailModel>/LocalCreatedAt', formatter: '.formatter.formatTimestamp'}" class="detailAuditMetaVal"/>
+                                        </HBox>
+                                    </VBox>
 
-                                    <Label text="{i18n>detailLblCreatedAt}"/>
-                                    <Text text="{detailModel>/LocalCreatedAt}"/>
-
-                                    <core:Title text="{i18n>detailSecLastChange}"/>
-                                    <Label text="{i18n>detailLblChangedBy}"/>
-                                    <Text text="{detailModel>/LocalLastChangedBy}"/>
-
-                                    <Label text="{i18n>detailLblChangedAt}"/>
-                                    <Text text="{detailModel>/LocalLastChangedAt}"/>
-                                </form:content>
-                            </form:SimpleForm>
+                                    <VBox class="detailAuditCard">
+                                        <HBox alignItems="Center" class="detailAuditCardHeader">
+                                            <core:Icon src="sap-icon://edit" size="0.95rem" color="#0052cc"/>
+                                            <Text text="{i18n>detailSecLastChange}" class="detailAuditCardTitle"/>
+                                        </HBox>
+                                        <HBox class="detailAuditMetaRow" alignItems="Center" justifyContent="SpaceBetween">
+                                            <Text text="{i18n>detailLblUser}" class="detailAuditMetaKey"/>
+                                            <Text text="{= ${detailModel>/LocalLastChangedBy} ? ${detailModel>/LocalLastChangedBy} : '—' }" class="detailAuditMetaVal"/>
+                                        </HBox>
+                                        <HBox class="detailAuditMetaRow" alignItems="Center" justifyContent="SpaceBetween">
+                                            <Text text="{i18n>detailLblTimestamp}" class="detailAuditMetaKey"/>
+                                            <Text text="{path: 'detailModel>/LocalLastChangedAt', formatter: '.formatter.formatTimestamp'}" class="detailAuditMetaVal"/>
+                                        </HBox>
+                                    </VBox>
+                                </HBox>
+                            </VBox>
                         </IconTabFilter>
                     </items>
                 </IconTabBar>

@@ -34,6 +34,25 @@ sap.ui.define([], () => {
             return sRaw;
         },
 
+        formatTimestamp(vTimestamp) {
+            if (!vTimestamp) {
+                return "—";
+            }
+            const sRaw = String(vTimestamp).trim();
+            const sNormalized = sRaw.replace(/(\.\d{3})\d+(Z|[+-]\d{2}:\d{2})?$/, "$1$2");
+            const oDate = vTimestamp instanceof Date ? vTimestamp : new Date(sNormalized);
+            if (isNaN(oDate.getTime())) {
+                return sRaw;
+            }
+            const sDay = String(oDate.getDate()).padStart(2, "0");
+            const sMonth = String(oDate.getMonth() + 1).padStart(2, "0");
+            const sYear = oDate.getFullYear();
+            const sHours = String(oDate.getHours()).padStart(2, "0");
+            const sMinutes = String(oDate.getMinutes()).padStart(2, "0");
+            const sSeconds = String(oDate.getSeconds()).padStart(2, "0");
+            return `${sDay}.${sMonth}.${sYear} ${sHours}:${sMinutes}:${sSeconds}`;
+        },
+
         formatStatusText(sStatus) {
             return sStatus || "Bekliyor";
         },
