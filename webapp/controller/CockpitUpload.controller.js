@@ -215,7 +215,7 @@ sap.ui.define([
         /* Kaydet ve Belge Zincirini Başlat                            */
         /* =========================================================== */
 
-        onSaveAndProcess() {
+        async onSaveAndProcess() {
             const oViewModel = this.getView().getModel("uploadView");
             const aRows = oViewModel.getProperty("/rows") || [];
 
@@ -232,19 +232,40 @@ sap.ui.define([
                 return;
             }
 
-            const iGroupCount = oViewModel.getProperty("/groupCount");
-            const sConfirmMsg = this._getText("msgConfirmSaveBody", [aRows.length, iGroupCount]);
+            const aPendingRows = aRows.filter((r) => !r._isCompleted);
+            const oPendingGroups = new Set(aPendingRows.map((r) => r.GrupId));
 
-            MessageBox.confirm(sConfirmMsg, {
-                title: this._getText("msgConfirmSaveTitle"),
-                actions: [MessageBox.Action.YES, MessageBox.Action.NO],
-                emphasizedAction: MessageBox.Action.YES,
-                onClose: (sAction) => {
-                    if (sAction === MessageBox.Action.YES) {
-                        this._executeSaveAndProcess();
-                    }
-                }
+            let oConfirmModel = this.getView().getModel("confirmModel");
+            if (!oConfirmModel) {
+                oConfirmModel = new JSONModel();
+                this.getView().setModel(oConfirmModel, "confirmModel");
+            }
+            oConfirmModel.setData({
+                fileName: oViewModel.getProperty("/fileName") || "Excel Verisi",
+                pendingRows: aPendingRows.length,
+                pendingGroups: oPendingGroups.size
             });
+
+            if (!this._pConfirmDialog) {
+                this._pConfirmDialog = this.loadFragment({
+                    name: "com.demiroren.golive.zsd0015grupicifatura.view.fragment.ConfirmProcessDialog"
+                });
+            }
+            this._oConfirmDialog = await this._pConfirmDialog;
+            this._oConfirmDialog.open();
+        },
+
+        onConfirmProcessStart() {
+            if (this._oConfirmDialog) {
+                this._oConfirmDialog.close();
+            }
+            this._executeSaveAndProcess();
+        },
+
+        onCancelConfirmProcess() {
+            if (this._oConfirmDialog) {
+                this._oConfirmDialog.close();
+            }
         },
 
         _buildRowPayload(oRow, sUploadId) {
@@ -410,14 +431,40 @@ sap.ui.define([
                 oViewModel.setProperty("/hasProcessed", bAllCompleted);
                 oViewModel.setProperty("/canSave", !bAllCompleted);
 
-                if (iCreateErrors === 0 && iErrorGroups === 0) {
-                    MessageBox.success(this._getText("msgSaveAllSuccess", [iSuccessGroups, iSavedCount]));
-                } else {
-                    MessageBox.warning(this._getText("msgSavePartialWarn", [iSuccessGroups, iErrorGroups, iCreateErrors]));
-                }
+                await this._openProcessResultDialog({
+                    fileName: oViewModel.getProperty("/fileName") || "Excel Verisi",
+                    savedRows: iSavedCount,
+                    successGroups: iSuccessGroups,
+                    errorGroups: iErrorGroups,
+                    createErrors: iCreateErrors,
+                    allSuccess: iCreateErrors === 0 && iErrorGroups === 0
+                });
             } finally {
                 oViewModel.setProperty("/isProcessing", false);
                 BusyIndicator.hide();
+            }
+        },
+
+        async _openProcessResultDialog(oSummary) {
+            let oResultModel = this.getView().getModel("resultModel");
+            if (!oResultModel) {
+                oResultModel = new JSONModel();
+                this.getView().setModel(oResultModel, "resultModel");
+            }
+            oResultModel.setData(oSummary);
+
+            if (!this._pResultDialog) {
+                this._pResultDialog = this.loadFragment({
+                    name: "com.demiroren.golive.zsd0015grupicifatura.view.fragment.ProcessResultDialog"
+                });
+            }
+            this._oResultDialog = await this._pResultDialog;
+            this._oResultDialog.open();
+        },
+
+        onCloseResultDialog() {
+            if (this._oResultDialog) {
+                this._oResultDialog.close();
             }
         },
 

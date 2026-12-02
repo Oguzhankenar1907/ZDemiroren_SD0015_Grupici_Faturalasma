@@ -1,0 +1,59 @@
+<core:FragmentDefinition
+    xmlns="sap.m"
+    xmlns:core="sap.ui.core">
+    <Dialog
+        id="confirmProcessDialog"
+        class="modernDetailDialog"
+        contentWidth="33rem"
+        draggable="true">
+        <customHeader>
+            <Bar class="modernDialogHeaderBar">
+                <contentLeft>
+                    <HBox alignItems="Center" class="dialogHeaderTitleWrap">
+                        <core:Icon src="sap-icon://process" size="1.1rem" color="#0052cc"/>
+                        <Title text="{i18n>msgConfirmSaveTitle}" titleStyle="H5"/>
+                    </HBox>
+                </contentLeft>
+            </Bar>
+        </customHeader>
+        <content>
+            <VBox class="confirmDialogBody">
+                <!-- Üst Özet Kartı -->
+                <HBox alignItems="Center" justifyContent="SpaceBetween" wrap="Wrap" class="confirmSummaryCard">
+                    <VBox class="confirmSummaryFileWrap">
+                        <Text text="{i18n>confirmLblScope}" class="detailMutedText"/>
+                        <Text text="{confirmModel>/fileName}" class="confirmFileName"/>
+                    </VBox>
+                    <HBox alignItems="Center" class="confirmBadgeGroup">
+                        <VBox alignItems="Center" class="confirmStatChip">
+                            <Text text="{confirmModel>/pendingRows}" class="confirmStatNum"/>
+                            <Text text="{i18n>confirmLblRows}" class="confirmStatLbl"/>
+                        </VBox>
+                        <VBox alignItems="Center" class="confirmStatChip confirmStatChipPrimary">
+                            <Text text="{confirmModel>/pendingGroups}" class="confirmStatNum"/>
+                            <Text text="{i18n>confirmLblGroups}" class="confirmStatLbl"/>
+                        </VBox>
+                    </HBox>
+                </HBox>
+
+                <HBox alignItems="Center" class="confirmFootnoteBox">
+                    <core:Icon src="sap-icon://message-information" size="0.95rem" color="#0052cc"/>
+                    <Text text="{i18n>confirmFootnote}" class="confirmFootnoteText"/>
+                </HBox>
+            </VBox>
+        </content>
+        <beginButton>
+            <Button
+                text="{i18n>btnConfirmStart}"
+                icon="sap-icon://play"
+                type="Emphasized"
+                press=".onConfirmProcessStart"/>
+        </beginButton>
+        <endButton>
+            <Button
+                text="{i18n>btnCancel}"
+                type="Transparent"
+                press=".onCancelConfirmProcess"/>
+        </endButton>
+    </Dialog>
+</core:FragmentDefinition>

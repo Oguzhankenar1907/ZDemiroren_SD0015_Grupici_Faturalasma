@@ -28,8 +28,6 @@
                         text="{i18n>navPurchaseScreen}"/>
                 </items>
             </IconTabHeader>
-
-            <Text text="{i18n>shellBadgeText}" class="cockpitBrandBadge"/>
         </HBox>
 
         <App id="app" class="cockpitAppContent">
