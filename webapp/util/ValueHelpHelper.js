@@ -2,12 +2,26 @@ sap.ui.define([
     "sap/m/SelectDialog",
     "sap/m/StandardListItem",
     "sap/ui/model/Filter",
-    "sap/ui/model/FilterOperator"
-], (SelectDialog, StandardListItem, Filter, FilterOperator) => {
+    "sap/ui/model/FilterOperator",
+    "sap/ui/model/json/JSONModel"
+], (SelectDialog, StandardListItem, Filter, FilterOperator, JSONModel) => {
     "use strict";
 
     // Tüm F4 Value Help tanımları — Tek canlı OData V4 Custom Entity (/ValueHelp) üzerinden VhType ile beslenir
     const VH_ENTITY_SET = "/ValueHelp";
+
+    // SAP TTX1 Satış Vergi Sınıflaması (TSKMT aktif kodları: 0..8)
+    const SALES_TAX_CLASS_ITEMS = [
+        { Code: "0", Description: "Vergisiz", ExtraInfo: "TTX1" },
+        { Code: "1", Description: "%1", ExtraInfo: "TTX1" },
+        { Code: "2", Description: "%10", ExtraInfo: "TTX1" },
+        { Code: "3", Description: "%20", ExtraInfo: "TTX1" },
+        { Code: "4", Description: "%20KDV 2/10 Tevkifat", ExtraInfo: "TTX1" },
+        { Code: "5", Description: "%20KDV 3/10 Tevkifat", ExtraInfo: "TTX1" },
+        { Code: "6", Description: "%20KDV 5/10 Tevkifat", ExtraInfo: "TTX1" },
+        { Code: "7", Description: "%20KDV 7/10 Tevkifat", ExtraInfo: "TTX1" },
+        { Code: "8", Description: "%20KDV 9/10 Tevkifat", ExtraInfo: "TTX1" }
+    ];
 
     const VH_CONFIGS = {
         CompanyCode: {
@@ -58,6 +72,11 @@ sap.ui.define([
             vhType: "TAX_CODE",
             titleKey: "vhTaxCodeTitle"
         },
+        SalesTaxClass: {
+            vhType: "SALES_TAX_CLASS",
+            titleKey: "vhSalesTaxClassTitle",
+            staticItems: SALES_TAX_CLASS_ITEMS
+        },
         PurchaseOrder: {
             vhType: "PURCHASE_ORDER",
             titleKey: "vhPurchaseOrderTitle"
@@ -92,6 +111,22 @@ sap.ui.define([
         return aFilters;
     }
 
+    function buildStaticFilters(sSearchValue) {
+        const sTrimmed = String(sSearchValue || "").trim();
+        if (!sTrimmed) {
+            return [];
+        }
+        return [
+            new Filter({
+                filters: [
+                    new Filter("Code", FilterOperator.Contains, sTrimmed),
+                    new Filter("Description", FilterOperator.Contains, sTrimmed)
+                ],
+                and: false
+            })
+        ];
+    }
+
     return {
         VH_CONFIGS,
 
@@ -105,6 +140,7 @@ sap.ui.define([
 
             const oView = oController.getView();
             const oBundle = oController.getOwnerComponent().getModel("i18n").getResourceBundle();
+            const bIsStatic = Array.isArray(oConfig.staticItems);
 
             const oDialog = new SelectDialog({
                 title: oBundle.getText(oConfig.titleKey),
@@ -117,20 +153,21 @@ sap.ui.define([
                     const sValue = oSearchEvent.getParameter("value");
                     const oBinding = oSearchEvent.getParameter("itemsBinding");
                     if (oBinding) {
-                        oBinding.filter(buildFilters(oConfig, sValue));
+                        oBinding.filter(bIsStatic ? buildStaticFilters(sValue) : buildFilters(oConfig, sValue));
                     }
                 },
                 liveChange: (oLiveEvent) => {
                     const sValue = oLiveEvent.getParameter("value");
                     const oBinding = oLiveEvent.getParameter("itemsBinding");
                     if (oBinding) {
-                        oBinding.filter(buildFilters(oConfig, sValue));
+                        oBinding.filter(bIsStatic ? buildStaticFilters(sValue) : buildFilters(oConfig, sValue));
                     }
                 },
                 confirm: (oConfirmEvent) => {
                     const oSelectedItem = oConfirmEvent.getParameter("selectedItem");
                     if (oSelectedItem) {
-                        const oCtx = oSelectedItem.getBindingContext();
+                        const sModelName = bIsStatic ? "staticVh" : undefined;
+                        const oCtx = oSelectedItem.getBindingContext(sModelName);
                         const sKeyVal = oCtx ? oCtx.getProperty("Code") : oSelectedItem.getTitle();
                         applySelectionToInput(oInput, String(sKeyVal || ""));
                     }
@@ -142,6 +179,22 @@ sap.ui.define([
             });
 
             oView.addDependent(oDialog);
+
+            if (bIsStatic) {
+                oDialog.setModel(new JSONModel({ items: oConfig.staticItems }), "staticVh");
+                const oStaticTemplate = new StandardListItem({
+                    title: "{staticVh>Code}",
+                    description: "{staticVh>Description}",
+                    info: "{staticVh>ExtraInfo}",
+                    type: "Active"
+                });
+                oDialog.bindAggregation("items", {
+                    path: "staticVh>/items",
+                    template: oStaticTemplate
+                });
+                oDialog.open("");
+                return;
+            }
 
             const oTemplate = new StandardListItem({
                 title: "{Code}",

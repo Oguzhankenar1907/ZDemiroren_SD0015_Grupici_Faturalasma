@@ -14,15 +14,22 @@ sap.ui.define([
         { key: "GrupId", label: "Grup Id" },
         { key: "KalemNo", label: "Kalem No" },
         { key: "KaynakSirket", label: "Kaynak Şirket" },
+        { key: "KaynakSirketTanim", label: "Kaynak Şirket Tanımı" },
         { key: "Tedarikci", label: "Tedarikçi" },
         { key: "SatinalmaGrubu", label: "Satınalma Grubu" },
         { key: "HedefSirket", label: "Hedef Şirket" },
+        { key: "HedefSirketTanim", label: "Hedef Şirket Tanımı" },
         { key: "Musteri", label: "Müşteri" },
+        { key: "MusteriTanim", label: "Müşteri Tanımı" },
         { key: "SatisOrg", label: "Satış Org" },
+        { key: "SatisOrgTanim", label: "Satış Org. Tanımı" },
         { key: "DagitimKanali", label: "Dağıtım Kanalı" },
+        { key: "DagitimKanaliTanim", label: "Dağıtım Kanalı Tanımı" },
         { key: "SatisBelgeTuru", label: "Satış Belge Türü" },
+        { key: "SatisBelgeTuruTanim", label: "Satış Belge Türü Tanımı" },
         { key: "KayitTarihi", label: "Kayıt Tarihi" },
         { key: "Malzeme", label: "Malzeme" },
+        { key: "MalzemeTanim", label: "Malzeme Tanımı" },
         { key: "Miktar", label: "Miktar" },
         { key: "SatisVergiSinifi", label: "Satış Vergi Sınıfı" },
         { key: "SatinalmaMasrafYeri", label: "Satınalma Masraf Yeri" },
@@ -49,6 +56,7 @@ sap.ui.define([
 
         onInit() {
             const oSalesViewModel = new JSONModel({
+                hasSearched: false,
                 kpiTotal: 0,
                 kpiSalesOrder: 0,
                 kpiBilling: 0,
@@ -72,14 +80,22 @@ sap.ui.define([
         },
 
         _onRouteMatched() {
+            const oSalesModel = this.getView().getModel("salesView");
+            if (!oSalesModel || !oSalesModel.getProperty("/hasSearched")) {
+                return;
+            }
             const oTable = this.byId("salesReportTable");
             const oBinding = oTable && oTable.getBinding("items");
-            if (oBinding) {
+            if (oBinding && !oBinding.isSuspended()) {
                 oBinding.refresh();
             }
         },
 
         onTableUpdateFinished(oEvent) {
+            const oSalesModel = this.getView().getModel("salesView");
+            if (!oSalesModel || !oSalesModel.getProperty("/hasSearched")) {
+                return;
+            }
             const iTotal = oEvent.getParameter("total") || 0;
             const oTitle = this.byId("salesTableTitle");
             if (oTitle) {
@@ -108,7 +124,6 @@ sap.ui.define([
                 }
             });
 
-            const oSalesModel = this.getView().getModel("salesView");
             oSalesModel.setProperty("/kpiTotal", iTotal);
             oSalesModel.setProperty("/kpiSalesOrder", iSalesOrder);
             oSalesModel.setProperty("/kpiBilling", iBilling);
@@ -140,9 +155,20 @@ sap.ui.define([
                 aFilters.push(new Filter("KayitTarihi", FilterOperator.EQ, Formatters.formatDate(oDateFrom)));
             }
 
+            if (aFilters.length === 0) {
+                MessageBox.warning(this._getText("msgSalesFilterRequired"));
+                return;
+            }
+
+            const oSalesModel = this.getView().getModel("salesView");
+            oSalesModel.setProperty("/hasSearched", true);
+
             const oBinding = this.byId("salesReportTable").getBinding("items");
             if (oBinding) {
                 oBinding.filter(aFilters);
+                if (oBinding.isSuspended()) {
+                    oBinding.resume();
+                }
             }
         },
 
@@ -151,21 +177,49 @@ sap.ui.define([
             this.byId("salesFilterHedefSirket").setValue("");
             this.byId("salesFilterKayitTarihi").setValue("");
 
+            const oSalesModel = this.getView().getModel("salesView");
+            oSalesModel.setData({
+                hasSearched: false,
+                kpiTotal: 0,
+                kpiSalesOrder: 0,
+                kpiBilling: 0,
+                kpiPurchaseOrder: 0
+            });
+
+            const oTitle = this.byId("salesTableTitle");
+            if (oTitle) {
+                oTitle.setText(this._getText("salesTableTitle"));
+            }
+
             const oBinding = this.byId("salesReportTable").getBinding("items");
-            if (oBinding) {
-                oBinding.filter([]);
+            if (oBinding && !oBinding.isSuspended()) {
+                try {
+                    oBinding.suspend();
+                } catch {
+                    // ignore suspend if binding cannot suspend
+                }
             }
         },
 
         onRefreshTable() {
+            const oSalesModel = this.getView().getModel("salesView");
+            if (!oSalesModel || !oSalesModel.getProperty("/hasSearched")) {
+                MessageToast.show(this._getText("msgSalesFilterRequired"));
+                return;
+            }
             const oBinding = this.byId("salesReportTable").getBinding("items");
-            if (oBinding) {
+            if (oBinding && !oBinding.isSuspended()) {
                 oBinding.refresh();
                 MessageToast.show(this._getText("msgSalesRefreshed"));
             }
         },
 
         onExportToExcel() {
+            const oSalesModel = this.getView().getModel("salesView");
+            if (!oSalesModel || !oSalesModel.getProperty("/hasSearched")) {
+                MessageBox.warning(this._getText("msgNoExportData"));
+                return;
+            }
             const oTable = this.byId("salesReportTable");
             const oBinding = oTable && oTable.getBinding("items");
             if (!oBinding) {

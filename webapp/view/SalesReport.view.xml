@@ -116,7 +116,27 @@
                     </Button>
                 </OverflowToolbar>
 
-                <ScrollContainer class="tableScrollContainer" width="100%" height="100%" horizontal="true" vertical="true">
+                <!-- İlk Açılış: Filtre Girilmeden Veri Çekilmez -->
+                <VBox
+                    visible="{= !${salesView>/hasSearched} }"
+                    alignItems="Center"
+                    justifyContent="Center"
+                    width="100%"
+                    class="emptyUploadState">
+                    <IllustratedMessage
+                        illustrationType="sapIllus-BeforeSearch"
+                        illustrationSize="Spot"
+                        title="{i18n>salesBeforeSearchTitle}"
+                        description="{i18n>salesBeforeSearchDesc}"/>
+                </VBox>
+
+                <ScrollContainer
+                    visible="{salesView>/hasSearched}"
+                    class="tableScrollContainer"
+                    width="100%"
+                    height="100%"
+                    horizontal="true"
+                    vertical="true">
                     <layoutData>
                         <FlexItemData growFactor="1" baseSize="0" minHeight="0"/>
                     </layoutData>
@@ -126,6 +146,7 @@
                         class="stickyLogTable stickyTwoColTable"
                         items="{
                             path: '/LogReport',
+                            suspended: true,
                             sorter: {
                                 path: 'LocalCreatedAt',
                                 descending: true
@@ -138,7 +159,7 @@
                         growingThreshold="50"
                         growingScrollToLoad="true"
                         sticky="ColumnHeaders"
-                        width="225rem"
+                        width="315rem"
                         updateFinished=".onTableUpdateFinished"
                         itemPress=".onRowDetailPress"
                         noDataText="{i18n>salesNoData}">
@@ -146,15 +167,22 @@
                             <Column width="5.5rem" styleClass="stickyCol1"><Text text="{i18n>colGrupId}"/></Column>
                             <Column width="5.5rem" styleClass="stickyCol2"><Text text="{i18n>colKalemNo}"/></Column>
                             <Column width="6.5rem"><Text text="{i18n>colKaynakSirket}"/></Column>
+                            <Column width="13rem"><Text text="{i18n>colKaynakSirketTanim}"/></Column>
                             <Column width="7rem"><Text text="{i18n>colTedarikci}"/></Column>
                             <Column width="7rem"><Text text="{i18n>colSatinalmaGrubu}"/></Column>
                             <Column width="6.5rem"><Text text="{i18n>colHedefSirket}"/></Column>
+                            <Column width="13rem"><Text text="{i18n>colHedefSirketTanim}"/></Column>
                             <Column width="7rem"><Text text="{i18n>colMusteri}"/></Column>
+                            <Column width="13rem"><Text text="{i18n>colMusteriTanim}"/></Column>
                             <Column width="6.5rem"><Text text="{i18n>colSatisOrg}"/></Column>
+                            <Column width="12rem"><Text text="{i18n>colSatisOrgTanim}"/></Column>
                             <Column width="6.5rem"><Text text="{i18n>colDagitimKanali}"/></Column>
+                            <Column width="11rem"><Text text="{i18n>colDagitimKanaliTanim}"/></Column>
                             <Column width="7.5rem"><Text text="{i18n>colSatisBelgeTuru}"/></Column>
+                            <Column width="11rem"><Text text="{i18n>colSatisBelgeTuruTanim}"/></Column>
                             <Column width="7.5rem"><Text text="{i18n>colKayitTarihi}"/></Column>
                             <Column width="8rem"><Text text="{i18n>colMalzeme}"/></Column>
+                            <Column width="14rem"><Text text="{i18n>colMalzemeTanim}"/></Column>
                             <Column width="6rem" hAlign="End"><Text text="{i18n>colMiktar}"/></Column>
                             <Column width="7.5rem"><Text text="{i18n>colSatisVergiSinifi}"/></Column>
                             <Column width="8.5rem"><Text text="{i18n>colSatinalmaMasrafYeri}"/></Column>
@@ -182,15 +210,22 @@
                                     <Link text="{parts: [{path: 'GrupId', targetType: 'any'}, {path: 'SiraNo', targetType: 'any'}], formatter: '.formatter.formatGroupKey'}" press=".onRowDetailPress" class="sapUiBoldText siraNoLink"/>
                                     <Text text="{path: 'KalemNo', targetType: 'any', formatter: '.formatter.formatDocNumber'}" class="sapUiBoldText"/>
                                     <Text text="{KaynakSirket}"/>
+                                    <Text text="{path: 'KaynakSirketTanim', targetType: 'any', formatter: '.formatter.formatText'}" maxLines="2"/>
                                     <Text text="{path: 'Tedarikci', targetType: 'any', formatter: '.formatter.formatDocNumber'}"/>
                                     <Text text="{SatinalmaGrubu}"/>
                                     <Text text="{HedefSirket}"/>
+                                    <Text text="{path: 'HedefSirketTanim', targetType: 'any', formatter: '.formatter.formatText'}" maxLines="2"/>
                                     <Text text="{path: 'Musteri', targetType: 'any', formatter: '.formatter.formatDocNumber'}"/>
+                                    <Text text="{path: 'MusteriTanim', targetType: 'any', formatter: '.formatter.formatText'}" maxLines="2"/>
                                     <Text text="{SatisOrg}"/>
+                                    <Text text="{path: 'SatisOrgTanim', targetType: 'any', formatter: '.formatter.formatText'}" maxLines="2"/>
                                     <Text text="{DagitimKanali}"/>
+                                    <Text text="{path: 'DagitimKanaliTanim', targetType: 'any', formatter: '.formatter.formatText'}" maxLines="2"/>
                                     <Text text="{SatisBelgeTuru}"/>
+                                    <Text text="{path: 'SatisBelgeTuruTanim', targetType: 'any', formatter: '.formatter.formatText'}" maxLines="2"/>
                                     <Text text="{path: 'KayitTarihi', targetType: 'any', formatter: '.formatter.formatDisplayDate'}"/>
                                     <Text text="{Malzeme}"/>
+                                    <Text text="{path: 'MalzemeTanim', targetType: 'any', formatter: '.formatter.formatText'}" maxLines="2"/>
                                     <Text text="{Miktar}"/>
                                     <Text text="{path: 'SatisVergiSinifi', targetType: 'any', formatter: '.formatter.formatText'}"/>
                                     <Text text="{path: 'SatinalmaMasrafYeri', targetType: 'any', formatter: '.formatter.formatText'}"/>

@@ -1,12 +1,14 @@
 sap.ui.define([
     "sap/ui/core/mvc/Controller",
     "sap/ui/model/json/JSONModel",
+    "sap/ui/model/Filter",
+    "sap/ui/model/FilterOperator",
     "sap/m/MessageBox",
     "sap/m/MessageToast",
     "sap/ui/core/BusyIndicator",
     "com/demiroren/golive/zsd0015grupicifatura/util/ExcelHelper",
     "com/demiroren/golive/zsd0015grupicifatura/util/Formatters"
-], (Controller, JSONModel, MessageBox, MessageToast, BusyIndicator, ExcelHelper, Formatters) => {
+], (Controller, JSONModel, Filter, FilterOperator, MessageBox, MessageToast, BusyIndicator, ExcelHelper, Formatters) => {
     "use strict";
 
     const ACTION_NAMESPACE = "com.sap.gateway.srvd.zui_sd0015_log_o4.v0001.";
@@ -15,15 +17,22 @@ sap.ui.define([
         { key: "GrupId", label: "Grup Id" },
         { key: "KalemNo", label: "Kalem No" },
         { key: "KaynakSirket", label: "Kaynak Şirket" },
+        { key: "KaynakSirketTanim", label: "Kaynak Şirket Tanımı" },
         { key: "Tedarikci", label: "Tedarikçi" },
         { key: "SatinalmaGrubu", label: "Satınalma Grubu" },
         { key: "HedefSirket", label: "Hedef Şirket" },
+        { key: "HedefSirketTanim", label: "Hedef Şirket Tanımı" },
         { key: "Musteri", label: "Müşteri" },
+        { key: "MusteriTanim", label: "Müşteri Tanımı" },
         { key: "SatisOrg", label: "Satış Org" },
+        { key: "SatisOrgTanim", label: "Satış Org. Tanımı" },
         { key: "DagitimKanali", label: "Dağıtım Kanalı" },
+        { key: "DagitimKanaliTanim", label: "Dağıtım Kanalı Tanımı" },
         { key: "SatisBelgeTuru", label: "Satış Belge Türü" },
+        { key: "SatisBelgeTuruTanim", label: "Satış Belge Türü Tanımı" },
         { key: "KayitTarihi", label: "Kayıt Tarihi" },
         { key: "Malzeme", label: "Malzeme" },
+        { key: "MalzemeTanim", label: "Malzeme Tanımı" },
         { key: "Miktar", label: "Miktar" },
         { key: "SatisVergiSinifi", label: "Satış Vergi Sınıfı" },
         { key: "SatinalmaMasrafYeri", label: "Satınalma Masraf Yeri" },
@@ -51,6 +60,7 @@ sap.ui.define([
             this.getView().setModel(oModel, "uploadView");
             this._aEditBackup = null;
             this._mSavedContexts = new Map();
+            this._mDescCache = new Map();
         },
 
         _getText(sKey, aArgs) {
@@ -65,6 +75,7 @@ sap.ui.define([
         _createInitialState() {
             return {
                 fileName: "",
+                fileHash: "",
                 uploadId: "",
                 rows: [],
                 totalRows: 0,
@@ -76,6 +87,145 @@ sap.ui.define([
                 hasProcessed: false,
                 canSave: false
             };
+        },
+
+        async _lookupVhDescription(oODataModel, sVhType, sCode) {
+            const sClean = String(sCode || "").trim();
+            if (!oODataModel || !sClean) {
+                return "";
+            }
+            const sNormKey = sClean.replace(/^0+/, "").toUpperCase() || sClean.toUpperCase();
+            const sCacheKey = `${sVhType}::${sNormKey}`;
+            if (this._mDescCache.has(sCacheKey)) {
+                return this._mDescCache.get(sCacheKey);
+            }
+
+            try {
+                const oBinding = oODataModel.bindList(
+                    "/ValueHelp",
+                    null,
+                    null,
+                    [
+                        new Filter("VhType", FilterOperator.EQ, sVhType),
+                        new Filter("SearchText", FilterOperator.EQ, sClean)
+                    ],
+                    { $$ownRequest: true }
+                );
+                const aContexts = await oBinding.requestContexts(0, 25);
+                let sFound = "";
+                for (const oCtx of aContexts) {
+                    const oObj = oCtx && oCtx.getObject ? oCtx.getObject() : null;
+                    if (!oObj) {
+                        continue;
+                    }
+                    const sItemCode = String(oObj.Code || "").trim();
+                    const sItemNorm = sItemCode.replace(/^0+/, "").toUpperCase() || sItemCode.toUpperCase();
+                    if (sItemNorm === sNormKey || sItemCode.toUpperCase() === sClean.toUpperCase()) {
+                        sFound = String(oObj.Description || "").trim();
+                        break;
+                    }
+                }
+                this._mDescCache.set(sCacheKey, sFound);
+                return sFound;
+            } catch {
+                return "";
+            }
+        },
+
+        async _enrichRowDescriptions(aRows) {
+            const oODataModel = this.getView().getModel();
+            if (!oODataModel || !aRows || aRows.length === 0) {
+                return;
+            }
+
+            const aTasks = [];
+            const oSeenTasks = new Set();
+            const enqueue = (sVhType, sCode) => {
+                const sClean = String(sCode || "").trim();
+                if (!sClean) {
+                    return;
+                }
+                const sKey = `${sVhType}::${sClean.replace(/^0+/, "").toUpperCase() || sClean.toUpperCase()}`;
+                if (oSeenTasks.has(sKey)) {
+                    return;
+                }
+                oSeenTasks.add(sKey);
+                aTasks.push(this._lookupVhDescription(oODataModel, sVhType, sClean));
+            };
+
+            aRows.forEach((oRow) => {
+                enqueue("COMPANY_CODE", oRow.KaynakSirket);
+                enqueue("COMPANY_CODE", oRow.HedefSirket);
+                enqueue("SALES_ORG", oRow.SatisOrg);
+                enqueue("DIST_CHANNEL", oRow.DagitimKanali);
+                enqueue("MATERIAL", oRow.Malzeme);
+            });
+
+            await Promise.all(aTasks);
+
+            const getCached = (sVhType, sCode) => {
+                const sClean = String(sCode || "").trim();
+                if (!sClean) {
+                    return "";
+                }
+                const sKey = `${sVhType}::${sClean.replace(/^0+/, "").toUpperCase() || sClean.toUpperCase()}`;
+                return this._mDescCache.get(sKey) || "";
+            };
+
+            aRows.forEach((oRow) => {
+                oRow.KaynakSirketTanim = getCached("COMPANY_CODE", oRow.KaynakSirket);
+                oRow.HedefSirketTanim = getCached("COMPANY_CODE", oRow.HedefSirket);
+                if (!oRow.MusteriTanim) {
+                    oRow.MusteriTanim = oRow.HedefSirketTanim;
+                }
+                oRow.SatisOrgTanim = getCached("SALES_ORG", oRow.SatisOrg);
+                oRow.DagitimKanaliTanim = getCached("DIST_CHANNEL", oRow.DagitimKanali);
+                oRow.SatisBelgeTuruTanim = "Grupiçi Faturalaşma";
+                oRow.MalzemeTanim = getCached("MATERIAL", oRow.Malzeme);
+            });
+        },
+
+        async _findProcessedDuplicateUpload(sFileHash, sIgnoreUploadId) {
+            if (!sFileHash) {
+                return null;
+            }
+            const oODataModel = this.getView().getModel();
+            if (!oODataModel) {
+                return null;
+            }
+            try {
+                const oCheckBinding = oODataModel.bindList(
+                    "/LogReport",
+                    null,
+                    null,
+                    [new Filter("FileHash", FilterOperator.EQ, sFileHash)],
+                    { $$ownRequest: true }
+                );
+                const aContexts = await oCheckBinding.requestContexts(0, 20);
+                for (const oCtx of aContexts) {
+                    const oObj = oCtx && oCtx.getObject ? oCtx.getObject() : null;
+                    if (!oObj) {
+                        continue;
+                    }
+                    if (sIgnoreUploadId && oObj.UploadId === sIgnoreUploadId) {
+                        continue;
+                    }
+                    const bHasDoc = Boolean(
+                        oObj.SatisBelgesi ||
+                        oObj.SatisFaturasi ||
+                        oObj.SatinalmaBelgesi ||
+                        oObj.SdStatus === "BAŞARILI" ||
+                        oObj.MmStatus === "BAŞARILI"
+                    );
+                    if (bHasDoc) {
+                        return oObj.UploadId || "-";
+                    }
+                }
+            } catch {
+                // Backend'de FileHash alanı henüz aktifleştirilmediyse yüklemeyi kırma
+                return null;
+            }
+            return null;
         },
 
         /* =========================================================== */
@@ -100,9 +250,24 @@ sap.ui.define([
             const oReader = new FileReader();
             BusyIndicator.show(0);
 
-            oReader.onload = (e) => {
+            oReader.onload = async (e) => {
                 try {
                     const oParsed = ExcelHelper.parseV3Excel(e.target.result);
+                    const sFileHash = await ExcelHelper.computeRowsFingerprint(oParsed.rows);
+                    const sDuplicateUploadId = await this._findProcessedDuplicateUpload(sFileHash, "");
+
+                    if (sDuplicateUploadId) {
+                        const oUploader = this.byId("v3FileUploader");
+                        if (oUploader) {
+                            oUploader.clear();
+                        }
+                        MessageBox.error(this._getText("msgDuplicateExcelError", [sDuplicateUploadId]));
+                        return;
+                    }
+
+                    // Canlı SAP ana verilerinden salt-okunur tanım alanlarını doldur
+                    await this._enrichRowDescriptions(oParsed.rows);
+
                     const oViewModel = this.getView().getModel("uploadView");
                     const sErrorSummary = oParsed.errors.length > 0
                         ? `${this._getText("statusValidationError")} (${oParsed.errors.length}): ${oParsed.errors.slice(0, 3).join(" | ")}${oParsed.errors.length > 3 ? " ..." : ""}`
@@ -110,6 +275,7 @@ sap.ui.define([
 
                     oViewModel.setData({
                         fileName: oFile.name,
+                        fileHash: sFileHash,
                         uploadId: "",
                         rows: oParsed.rows,
                         totalRows: oParsed.rows.length,
@@ -156,15 +322,33 @@ sap.ui.define([
             oViewModel.setProperty("/editMode", true);
         },
 
-        onFinishEdit() {
+        async onFinishEdit() {
             const oViewModel = this.getView().getModel("uploadView");
             const aRows = oViewModel.getProperty("/rows") || [];
-            const aErrors = this._validateRows(aRows);
+            const oValidation = ExcelHelper.validateRows(aRows);
+            const aErrors = oValidation.errors;
 
+            BusyIndicator.show(0);
+            try {
+                // Düzenleme sonrası değişen kodların tanımlarını güncelle
+                aRows.forEach((oRow) => {
+                    if (!oRow._isCompleted) {
+                        oRow.MusteriTanim = "";
+                    }
+                });
+                await this._enrichRowDescriptions(aRows);
+            } finally {
+                BusyIndicator.hide();
+            }
+
+            oViewModel.setProperty("/rows", aRows);
+            oViewModel.setProperty("/groupCount", oValidation.groupCount);
             oViewModel.setProperty("/validationErrors", aErrors);
             oViewModel.setProperty(
                 "/validationSummary",
-                aErrors.length > 0 ? `Doğrulama hataları: ${aErrors.slice(0, 3).join(" | ")}` : ""
+                aErrors.length > 0
+                    ? `${this._getText("statusValidationError")} (${aErrors.length}): ${aErrors.slice(0, 3).join(" | ")}${aErrors.length > 3 ? " ..." : ""}`
+                    : ""
             );
             oViewModel.setProperty("/canSave", aRows.length > 0 && aErrors.length === 0);
             oViewModel.setProperty("/editMode", false);
@@ -184,31 +368,7 @@ sap.ui.define([
         },
 
         _validateRows(aRows) {
-            const aErrors = [];
-            aRows.forEach((oRow, iIdx) => {
-                if (oRow._isCompleted) {
-                    return;
-                }
-                const iRowNo = iIdx + 1;
-                if (!oRow.GrupId || !oRow.KalemNo) {
-                    aErrors.push(`Satır ${iRowNo}: Grup Id ve Kalem No zorunludur.`);
-                }
-                if (!oRow.KaynakSirket || !oRow.HedefSirket) {
-                    aErrors.push(`Satır ${iRowNo}: Kaynak ve Hedef Şirket zorunludur.`);
-                }
-                if (!oRow.Malzeme) {
-                    aErrors.push(`Satır ${iRowNo}: Malzeme zorunludur.`);
-                }
-                const nMiktar = Number(oRow.Miktar);
-                if (isNaN(nMiktar) || nMiktar <= 0) {
-                    aErrors.push(`Satır ${iRowNo}: Miktar 0'dan büyük geçerli bir sayı olmalıdır.`);
-                }
-                const nTutar = Number(oRow.Tutar);
-                if (isNaN(nTutar) || nTutar < 0) {
-                    aErrors.push(`Satır ${iRowNo}: Tutar geçerli bir sayı olmalıdır.`);
-                }
-            });
-            return aErrors;
+            return ExcelHelper.validateRows(aRows).errors;
         },
 
         /* =========================================================== */
@@ -226,9 +386,22 @@ sap.ui.define([
 
             const aErrors = this._validateRows(aRows);
             if (aErrors.length > 0) {
+                oViewModel.setProperty("/rows", aRows);
                 oViewModel.setProperty("/validationErrors", aErrors);
                 oViewModel.setProperty("/validationSummary", aErrors.slice(0, 3).join(" | "));
                 MessageBox.error(this._getText("msgFixValidationFirst"));
+                return;
+            }
+
+            // İlk kayıtta güncel satır parmak izini yeniden hesapla (yeniden denemede ilk FileHash korunur)
+            const sCurrentUploadId = oViewModel.getProperty("/uploadId") || "";
+            const sCurrentHash = sCurrentUploadId
+                ? (oViewModel.getProperty("/fileHash") || await ExcelHelper.computeRowsFingerprint(aRows))
+                : await ExcelHelper.computeRowsFingerprint(aRows);
+            oViewModel.setProperty("/fileHash", sCurrentHash);
+            const sDuplicateUploadId = await this._findProcessedDuplicateUpload(sCurrentHash, sCurrentUploadId);
+            if (sDuplicateUploadId) {
+                MessageBox.error(this._getText("msgDuplicateExcelError", [sDuplicateUploadId]));
                 return;
             }
 
@@ -268,8 +441,8 @@ sap.ui.define([
             }
         },
 
-        _buildRowPayload(oRow, sUploadId) {
-            return {
+        _buildRowPayload(oRow, sUploadId, sFileHash) {
+            const oPayload = {
                 UploadId: sUploadId,
                 GrupId: String(oRow.GrupId),
                 KalemNo: String(oRow.KalemNo),
@@ -280,7 +453,7 @@ sap.ui.define([
                 HedefUy: oRow.HedefUy || "",
                 SatisOrg: oRow.SatisOrg || "",
                 DagitimKanali: oRow.DagitimKanali || "",
-                SatisBelgeTuru: oRow.SatisBelgeTuru || "",
+                SatisBelgeTuru: "ZGRP",
                 KayitTarihi: oRow.KayitTarihi || null,
                 Malzeme: oRow.Malzeme || "",
                 Miktar: String(oRow.Miktar || "1"),
@@ -293,13 +466,17 @@ sap.ui.define([
                 ParaBirimi: oRow.ParaBirimi || "TRY",
                 Pyp: oRow.Pyp || ""
             };
+            if (sFileHash) {
+                oPayload.FileHash = sFileHash;
+            }
+            return oPayload;
         },
 
         async _syncEditedRowToContext(oCtx, oRow) {
             const oPayload = this._buildRowPayload(oRow, oRow.UploadId || "");
             const aEditableKeys = [
                 "KaynakSirket", "SatinalmaGrubu", "HedefSirket", "SatisOrg",
-                "DagitimKanali", "SatisBelgeTuru", "KayitTarihi", "Malzeme",
+                "DagitimKanali", "KayitTarihi", "Malzeme",
                 "Miktar", "SatisVergiSinifi", "SatinalmaMasrafYeri", "SatinalmaPyp",
                 "SatisKarMerkezi", "DefterikebirHesabi", "Tutar", "ParaBirimi", "Pyp"
             ];
@@ -310,8 +487,11 @@ sap.ui.define([
             }
         },
 
-        async _persistRowsToBackend(oODataModel, aRows, sUploadId) {
+        async _persistRowsToBackend(oODataModel, aRows, sUploadId, sFileHash) {
             const oListBinding = oODataModel.bindList("/LogReport");
+            const oMetaModel = oODataModel.getMetaModel && oODataModel.getMetaModel();
+            const bSupportsFileHash = Boolean(oMetaModel && oMetaModel.getObject("/LogReport/FileHash"));
+            const sEffectiveHash = bSupportsFileHash ? sFileHash : "";
             const oGroupContextMap = new Map();
             let iSavedCount = 0;
             let iCreateErrors = 0;
@@ -324,7 +504,7 @@ sap.ui.define([
                 try {
                     let oCtx = this._mSavedContexts.get(i);
                     if (!oCtx) {
-                        oCtx = oListBinding.create(this._buildRowPayload(oRow, sUploadId));
+                        oCtx = oListBinding.create(this._buildRowPayload(oRow, sUploadId, sEffectiveHash));
                         await oCtx.created();
                         this._mSavedContexts.set(i, oCtx);
                     } else {
@@ -335,6 +515,13 @@ sap.ui.define([
                     aRows[i].UploadId = oObj.UploadId || sUploadId;
                     aRows[i].Tedarikci = oObj.Tedarikci || aRows[i].Tedarikci;
                     aRows[i].Musteri = oObj.Musteri || aRows[i].Musteri;
+                    aRows[i].KaynakSirketTanim = oObj.KaynakSirketTanim || aRows[i].KaynakSirketTanim;
+                    aRows[i].HedefSirketTanim = oObj.HedefSirketTanim || aRows[i].HedefSirketTanim;
+                    aRows[i].MusteriTanim = oObj.MusteriTanim || aRows[i].MusteriTanim;
+                    aRows[i].SatisOrgTanim = oObj.SatisOrgTanim || aRows[i].SatisOrgTanim;
+                    aRows[i].DagitimKanaliTanim = oObj.DagitimKanaliTanim || aRows[i].DagitimKanaliTanim;
+                    aRows[i].SatisBelgeTuruTanim = oObj.SatisBelgeTuruTanim || aRows[i].SatisBelgeTuruTanim || "Grupiçi Faturalaşma";
+                    aRows[i].MalzemeTanim = oObj.MalzemeTanim || aRows[i].MalzemeTanim;
                     aRows[i].SdStatus = "İŞLENİYOR";
                     aRows[i].MmStatus = "İŞLENİYOR";
                     iSavedCount++;
@@ -360,6 +547,13 @@ sap.ui.define([
             aRowIndices.forEach((iRowIdx) => {
                 aRows[iRowIdx].Tedarikci = oRes.Tedarikci || aRows[iRowIdx].Tedarikci;
                 aRows[iRowIdx].Musteri = oRes.Musteri || aRows[iRowIdx].Musteri;
+                aRows[iRowIdx].KaynakSirketTanim = oRes.KaynakSirketTanim || aRows[iRowIdx].KaynakSirketTanim;
+                aRows[iRowIdx].HedefSirketTanim = oRes.HedefSirketTanim || aRows[iRowIdx].HedefSirketTanim;
+                aRows[iRowIdx].MusteriTanim = oRes.MusteriTanim || aRows[iRowIdx].MusteriTanim;
+                aRows[iRowIdx].SatisOrgTanim = oRes.SatisOrgTanim || aRows[iRowIdx].SatisOrgTanim;
+                aRows[iRowIdx].DagitimKanaliTanim = oRes.DagitimKanaliTanim || aRows[iRowIdx].DagitimKanaliTanim;
+                aRows[iRowIdx].SatisBelgeTuruTanim = oRes.SatisBelgeTuruTanim || aRows[iRowIdx].SatisBelgeTuruTanim || "Grupiçi Faturalaşma";
+                aRows[iRowIdx].MalzemeTanim = oRes.MalzemeTanim || aRows[iRowIdx].MalzemeTanim;
                 aRows[iRowIdx].SatisBelgesi = oRes.SatisBelgesi || aRows[iRowIdx].SatisBelgesi;
                 aRows[iRowIdx].SatisFaturasi = oRes.SatisFaturasi || aRows[iRowIdx].SatisFaturasi;
                 aRows[iRowIdx].SatisMuhasebeBelgesi = oRes.SatisMuhasebeBelgesi || aRows[iRowIdx].SatisMuhasebeBelgesi;
@@ -408,19 +602,75 @@ sap.ui.define([
             return { iSuccessGroups, iErrorGroups };
         },
 
+        async _resolveNextSequentialGrupId(oODataModel) {
+            if (!oODataModel) {
+                return 1;
+            }
+            try {
+                const oBinding = oODataModel.bindList(
+                    "/LogReport",
+                    null,
+                    null,
+                    null,
+                    {
+                        $select: "GrupId",
+                        $$ownRequest: true
+                    }
+                );
+                const aContexts = await oBinding.requestContexts(0, 5000);
+                let iMax = 0;
+                aContexts.forEach((oCtx) => {
+                    const sVal = oCtx && oCtx.getProperty ? String(oCtx.getProperty("GrupId") || "").trim() : "";
+                    if (/^\d+$/.test(sVal)) {
+                        const iNum = parseInt(sVal, 10);
+                        if (iNum > iMax) {
+                            iMax = iNum;
+                        }
+                    }
+                });
+                return iMax + 1;
+            } catch {
+                return 1;
+            }
+        },
+
+        async _assignUniqueSequentialGroupIds(oODataModel, aRows) {
+            let iNextId = await this._resolveNextSequentialGrupId(oODataModel);
+            const oGroupMap = new Map();
+
+            aRows.forEach((oRow) => {
+                const sOrigKey = String(oRow.GrupId || "").trim();
+                if (!oGroupMap.has(sOrigKey)) {
+                    oGroupMap.set(sOrigKey, String(iNextId));
+                    iNextId++;
+                }
+                oRow.GrupId = oGroupMap.get(sOrigKey);
+            });
+        },
+
         async _executeSaveAndProcess() {
             const oViewModel = this.getView().getModel("uploadView");
             const oODataModel = this.getView().getModel();
             const aRows = oViewModel.getProperty("/rows") || [];
+            const bIsFirstSave = !oViewModel.getProperty("/uploadId");
             const sUploadId = oViewModel.getProperty("/uploadId") || Formatters.generateUploadId();
+            // FileHash her zaman Excel'deki ham satırlarla (GrupId yeniden numaralanmadan önce) sabitlenir
+            const sFileHash = oViewModel.getProperty("/fileHash") || await ExcelHelper.computeRowsFingerprint(aRows);
 
             oViewModel.setProperty("/isProcessing", true);
             oViewModel.setProperty("/uploadId", sUploadId);
+            oViewModel.setProperty("/fileHash", sFileHash);
             BusyIndicator.show(0);
 
             try {
+                // İlk kayıtta veritabanındaki son Grup Id'den devam ederek her gruba tekil Grup Id ata
+                if (bIsFirstSave) {
+                    await this._assignUniqueSequentialGroupIds(oODataModel, aRows);
+                    oViewModel.setProperty("/rows", aRows);
+                }
+
                 const { oGroupContextMap, iSavedCount, iCreateErrors } =
-                    await this._persistRowsToBackend(oODataModel, aRows, sUploadId);
+                    await this._persistRowsToBackend(oODataModel, aRows, sUploadId, sFileHash);
                 oViewModel.setProperty("/rows", aRows);
 
                 const { iSuccessGroups, iErrorGroups } =

@@ -140,12 +140,14 @@ sap.ui.define([], () => {
         formatRowDetailsText(d) {
             const oData = d || {};
             const val = (v, sFallback) => v || sFallback || "-";
+            const withDesc = (sCode, sDesc) => sDesc ? `${val(sCode, "")} (${sDesc})` : val(sCode, "");
             return [
                 `Grup Id / Kalem: ${val(oData.GrupId, "")} / ${val(oData.KalemNo, "")}`,
-                `Kaynak Şirket / Tedarikçi: ${val(oData.KaynakSirket, "")} / ${val(oData.Tedarikci)}`,
-                `Hedef Şirket / Müşteri: ${val(oData.HedefSirket, "")} / ${val(oData.Musteri)}`,
+                `Kaynak Şirket / Tedarikçi: ${withDesc(oData.KaynakSirket, oData.KaynakSirketTanim)} / ${val(oData.Tedarikci)}`,
+                `Hedef Şirket / Müşteri: ${withDesc(oData.HedefSirket, oData.HedefSirketTanim)} / ${withDesc(oData.Musteri, oData.MusteriTanim)}`,
+                `Satış Org / Dağıtım Kanalı / Belge Türü: ${withDesc(oData.SatisOrg, oData.SatisOrgTanim)} / ${withDesc(oData.DagitimKanali, oData.DagitimKanaliTanim)} / ${withDesc(oData.SatisBelgeTuru, oData.SatisBelgeTuruTanim)}`,
                 `Kayıt Tarihi: ${val(oData.KayitTarihi, "")}`,
-                `Malzeme: ${val(oData.Malzeme, "")} | Miktar: ${val(oData.Miktar, "")} | Tutar: ${val(oData.Tutar, "")} ${val(oData.ParaBirimi, "")}`,
+                `Malzeme: ${withDesc(oData.Malzeme, oData.MalzemeTanim)} | Miktar: ${val(oData.Miktar, "")} | Tutar: ${val(oData.Tutar, "")} ${val(oData.ParaBirimi, "")}`,
                 `Satış (Sipariş/Fatura/Muhasebe/E-Fatura): ${val(oData.SatisBelgesi)} / ${val(oData.SatisFaturasi)} / ${val(oData.SatisMuhasebeBelgesi)} / ${val(oData.EfaturaNo)}`,
                 `Satınalma (SAS/Fatura/Muhasebe): ${val(oData.SatinalmaBelgesi)} / ${val(oData.SatinalmaFaturasi)} / ${val(oData.SatinalmaMuhBelgesi)}`
             ].join("\n");

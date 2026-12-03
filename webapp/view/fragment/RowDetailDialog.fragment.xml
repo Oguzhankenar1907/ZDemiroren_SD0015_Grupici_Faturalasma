@@ -36,7 +36,7 @@
                             <core:Icon src="sap-icon://product" size="1.4rem" color="#0052cc"/>
                         </VBox>
                         <VBox class="detailIdentityText">
-                            <Text text="{detailModel>/Malzeme}" class="detailProductTitle"/>
+                            <Text text="{= ${detailModel>/MalzemeTanim} ? ${detailModel>/Malzeme} + ' — ' + ${detailModel>/MalzemeTanim} : ${detailModel>/Malzeme} }" class="detailProductTitle"/>
                             <Text text="{i18n>colKayitTarihi}: {path: 'detailModel>/KayitTarihi', formatter: '.formatter.formatDisplayDate'}  •  Upload Id: {= ${detailModel>/UploadId} ? ${detailModel>/UploadId} : '—' }" class="detailSubMeta"/>
                         </VBox>
                     </HBox>
@@ -91,14 +91,23 @@
                                         <Label text="{i18n>colKaynakSirket} / {i18n>colKaynakUy}"/>
                                         <Text text="{detailModel>/KaynakSirket} / {= ${detailModel>/KaynakUy} ? ${detailModel>/KaynakUy} : '—' }"/>
 
+                                        <Label text="{i18n>colKaynakSirketTanim}"/>
+                                        <Text text="{= ${detailModel>/KaynakSirketTanim} ? ${detailModel>/KaynakSirketTanim} : '—' }"/>
+
                                         <Label text="{i18n>colTedarikci}"/>
                                         <Text text="{= ${detailModel>/Tedarikci} ? ${detailModel>/Tedarikci} : '—' }"/>
 
                                         <Label text="{i18n>colHedefSirket} / {i18n>colHedefUy}"/>
                                         <Text text="{detailModel>/HedefSirket} / {= ${detailModel>/HedefUy} ? ${detailModel>/HedefUy} : '—' }"/>
 
+                                        <Label text="{i18n>colHedefSirketTanim}"/>
+                                        <Text text="{= ${detailModel>/HedefSirketTanim} ? ${detailModel>/HedefSirketTanim} : '—' }"/>
+
                                         <Label text="{i18n>colMusteri}"/>
                                         <Text text="{= ${detailModel>/Musteri} ? ${detailModel>/Musteri} : '—' }"/>
+
+                                        <Label text="{i18n>colMusteriTanim}"/>
+                                        <Text text="{= ${detailModel>/MusteriTanim} ? ${detailModel>/MusteriTanim} : '—' }"/>
 
                                         <Label text="{i18n>colSatinalmaGrubu}"/>
                                         <Text text="{detailModel>/SatinalmaGrubu}"/>
@@ -106,6 +115,9 @@
                                         <core:Title text="{i18n>detailSecMatFin}"/>
                                         <Label text="{i18n>colMalzeme}"/>
                                         <Text text="{detailModel>/Malzeme}"/>
+
+                                        <Label text="{i18n>colMalzemeTanim}"/>
+                                        <Text text="{= ${detailModel>/MalzemeTanim} ? ${detailModel>/MalzemeTanim} : '—' }"/>
 
                                         <Label text="{i18n>colMiktar}"/>
                                         <Text text="{detailModel>/Miktar}"/>
@@ -143,13 +155,13 @@
                                     <form:content>
                                         <core:Title text="{i18n>detailSecSdStruct}"/>
                                         <Label text="{i18n>colSatisOrg}"/>
-                                        <Text text="{detailModel>/SatisOrg}"/>
+                                        <Text text="{= ${detailModel>/SatisOrgTanim} ? ${detailModel>/SatisOrg} + ' — ' + ${detailModel>/SatisOrgTanim} : ${detailModel>/SatisOrg} }"/>
 
                                         <Label text="{i18n>colDagitimKanali}"/>
-                                        <Text text="{detailModel>/DagitimKanali}"/>
+                                        <Text text="{= ${detailModel>/DagitimKanaliTanim} ? ${detailModel>/DagitimKanali} + ' — ' + ${detailModel>/DagitimKanaliTanim} : ${detailModel>/DagitimKanali} }"/>
 
                                         <Label text="{i18n>colSatisBelgeTuru}"/>
-                                        <Text text="{detailModel>/SatisBelgeTuru}"/>
+                                        <Text text="{= ${detailModel>/SatisBelgeTuruTanim} ? ${detailModel>/SatisBelgeTuru} + ' — ' + ${detailModel>/SatisBelgeTuruTanim} : ${detailModel>/SatisBelgeTuru} }"/>
 
                                         <Label text="{i18n>colPypSatis}"/>
                                         <Text text="{= ${detailModel>/Pyp} ? ${detailModel>/Pyp} : '—' }"/>

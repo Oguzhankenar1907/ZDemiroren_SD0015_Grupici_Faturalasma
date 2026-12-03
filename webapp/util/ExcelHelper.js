@@ -4,7 +4,7 @@ sap.ui.define([
 ], (Formatters) => {
     "use strict";
 
-    // V3 Excel Upload Şablonu — 18 Kolon
+    // V3 Excel Upload Şablonu — 17 Kolon (Satış Belge Türü sabit 'ZGRP')
     const V3_TEMPLATE_HEADERS = [
         "Grup Id",
         "Kalem",
@@ -13,7 +13,6 @@ sap.ui.define([
         "Hedef Şirket",
         "Satış Organizasyonu",
         "Dağıtım kanalı",
-        "Satış belge türü",
         "Kayıt Tarihi",
         "Malzeme",
         "Miktar",
@@ -24,6 +23,20 @@ sap.ui.define([
         "Tutar",
         "Para birimi",
         "PYP satış"
+    ];
+
+    // Excel'de zorunlu olmayanlar: Satış Belge Türü (kalktı, sabit ZGRP), Satınalma Masraf Yeri, Satış Kâr Merkezi, Defterikebir Hesabı, PYP Satış
+    // Diğer 13 kolon zorunludur (GrupId & KalemNo anahtar kontrolünde, kalan 11 alan aşağıda doğrulanır)
+    const REQUIRED_TEXT_FIELDS = [
+        { key: "KaynakSirket", label: "Kaynak Şirket" },
+        { key: "SatinalmaGrubu", label: "Satınalma Grubu" },
+        { key: "HedefSirket", label: "Hedef Şirket" },
+        { key: "SatisOrg", label: "Satış Organizasyonu" },
+        { key: "DagitimKanali", label: "Dağıtım Kanalı" },
+        { key: "KayitTarihi", label: "Kayıt Tarihi" },
+        { key: "Malzeme", label: "Malzeme" },
+        { key: "SatisVergiSinifi", label: "Satış Vergi Sınıfı" },
+        { key: "ParaBirimi", label: "Para Birimi" }
     ];
 
     function normalizeHeader(sHeader) {
@@ -60,8 +73,8 @@ sap.ui.define([
     }
 
     function parseExcelDate(vRaw) {
-        if (vRaw === undefined || vRaw === null || vRaw === "") {
-            return Formatters.formatDate(new Date());
+        if (vRaw === undefined || vRaw === null || String(vRaw).trim() === "") {
+            return "";
         }
         const sVal = String(vRaw).trim();
         if (!isNaN(sVal) && Number(sVal) > 30000) {
@@ -108,18 +121,25 @@ sap.ui.define([
             GrupId: sGrupId,
             KalemNo: sKalemNo,
             KaynakSirket: getColumnValue(aNormalizedHeaders, aRow, ["KAYNAK_SIRKET", "KAYNAK SIRKET"]),
+            KaynakSirketTanim: "",
             KaynakUy: getColumnValue(aNormalizedHeaders, aRow, ["KAYNAK_UY", "KAYNAK UY", "KAYNAK URETIM YERI"]),
             Tedarikci: "",
             SatinalmaGrubu: getColumnValue(aNormalizedHeaders, aRow, ["SATINALMA_GRUBU", "SATINALMA GRUBU"]),
             HedefSirket: getColumnValue(aNormalizedHeaders, aRow, ["HEDEF_SIRKET", "HEDEF SIRKET"]),
+            HedefSirketTanim: "",
             HedefUy: getColumnValue(aNormalizedHeaders, aRow, ["HEDEF_UY", "HEDEF UY", "HEDEF URETIM YERI"]),
             Musteri: "",
+            MusteriTanim: "",
             SatisOrg: getColumnValue(aNormalizedHeaders, aRow, ["SATIS_ORG", "SATIS ORGANIZASYONU", "SATIS ORG"]),
+            SatisOrgTanim: "",
             DagitimKanali: getColumnValue(aNormalizedHeaders, aRow, ["DAGITIM_KANALI", "DAGITIM KANALI"]),
-            SatisBelgeTuru: getColumnValue(aNormalizedHeaders, aRow, ["SATIS_BELGE_TURU", "SATIS BELGE TURU"]),
+            DagitimKanaliTanim: "",
+            SatisBelgeTuru: "ZGRP",
+            SatisBelgeTuruTanim: "Grupiçi Faturalaşma",
             KayitTarihi: parseExcelDate(sKayitTarihiRaw),
             Malzeme: getColumnValue(aNormalizedHeaders, aRow, ["MALZEME", "MATERIAL"]),
-            Miktar: normalizeDecimal(sMiktarRaw, "1"),
+            MalzemeTanim: "",
+            Miktar: normalizeDecimal(sMiktarRaw, ""),
             SatisVergiSinifi: getColumnValue(aNormalizedHeaders, aRow, ["SATIS_VERGI_SINIFI", "SATIS VERGI SINIFI", "VERGI SINIFI"]),
             SatinalmaMasrafYeri: getColumnValue(aNormalizedHeaders, aRow, [
                 "SATINALMA_MASRAF_YERI",
@@ -135,8 +155,8 @@ sap.ui.define([
                 "DEFTERIKEBIR HESABI",
                 "DK HESABI"
             ]),
-            Tutar: normalizeDecimal(sTutarRaw, "0"),
-            ParaBirimi: getColumnValue(aNormalizedHeaders, aRow, ["PARA_BIRIMI", "PARA BIRIMI", "DOVIZ"]) || "TRY",
+            Tutar: normalizeDecimal(sTutarRaw, ""),
+            ParaBirimi: getColumnValue(aNormalizedHeaders, aRow, ["PARA_BIRIMI", "PARA BIRIMI", "DOVIZ"]),
             Pyp: getColumnValue(aNormalizedHeaders, aRow, ["PYP_SATIS", "PYP SATIS", "PYP", "WBS", "WBS ELEMENT"]),
             SatisBelgesi: "",
             SatisFaturasi: "",
@@ -174,8 +194,134 @@ sap.ui.define([
         return aRowErrors;
     }
 
+    function validateSingleRow(oRow, oSeenKeys, oGroupIds) {
+        const sGrupId = String(oRow.GrupId ?? "").trim();
+        const sKalemNo = String(oRow.KalemNo ?? "").trim();
+        const aRowErrors = validateCompositeKey(sGrupId, sKalemNo, oSeenKeys, oGroupIds);
+
+        if (oRow._isCompleted) {
+            return aRowErrors;
+        }
+
+        const aMissingLabels = [];
+        REQUIRED_TEXT_FIELDS.forEach((oField) => {
+            const sVal = String(oRow[oField.key] ?? "").trim();
+            if (!sVal) {
+                aMissingLabels.push(oField.label);
+            }
+        });
+
+        const sKayitTarihi = String(oRow.KayitTarihi ?? "").trim();
+        if (sKayitTarihi && !/^\d{4}-\d{2}-\d{2}$/.test(sKayitTarihi)) {
+            aRowErrors.push("Kayıt Tarihi geçerli değil (GG.AA.YYYY)");
+        }
+
+        const sMiktar = normalizeDecimal(oRow.Miktar, "");
+        const nMiktar = Number(sMiktar);
+        if (!sMiktar) {
+            aMissingLabels.push("Miktar");
+        } else if (isNaN(nMiktar) || nMiktar <= 0) {
+            aRowErrors.push("Miktar 0'dan büyük geçerli bir sayı olmalıdır");
+        }
+
+        const sTutar = normalizeDecimal(oRow.Tutar, "");
+        const nTutar = Number(sTutar);
+        if (!sTutar) {
+            aMissingLabels.push("Tutar");
+        } else if (isNaN(nTutar) || nTutar <= 0) {
+            aRowErrors.push("Tutar 0'dan büyük geçerli bir sayı olmalıdır");
+        }
+
+        if (aMissingLabels.length > 0) {
+            aRowErrors.push(`Zorunlu alan(lar) boş: ${aMissingLabels.join(", ")}`);
+        }
+
+        return aRowErrors;
+    }
+
+    function validateRowList(aRows, bUseExcelRowNumbers) {
+        const aErrors = [];
+        const oSeenKeys = new Set();
+        const oGroupIds = new Set();
+
+        (aRows || []).forEach((oRow, iIdx) => {
+            const aRowErrors = validateSingleRow(oRow, oSeenKeys, oGroupIds);
+            oRow._validationError = aRowErrors.join("; ");
+            if (aRowErrors.length > 0) {
+                const iDisplayRow = bUseExcelRowNumbers ? iIdx + 2 : iIdx + 1;
+                aErrors.push(`Satır ${iDisplayRow}: ${aRowErrors.join(" | ")}`);
+            }
+        });
+
+        return { errors: aErrors, groupCount: oGroupIds.size };
+    }
+
+    function normalizeCanonicalString(aRows) {
+        const aNormalized = (aRows || []).map((oRow) => [
+            String(oRow.GrupId || "").trim(),
+            String(oRow.KalemNo || "").trim(),
+            String(oRow.KaynakSirket || "").trim(),
+            String(oRow.SatinalmaGrubu || "").trim(),
+            String(oRow.HedefSirket || "").trim(),
+            String(oRow.SatisOrg || "").trim(),
+            String(oRow.DagitimKanali || "").trim(),
+            String(oRow.KayitTarihi || "").trim(),
+            String(oRow.Malzeme || "").trim().toUpperCase(),
+            String(Number(oRow.Miktar || 0)),
+            String(oRow.SatisVergiSinifi || "").trim(),
+            String(oRow.SatinalmaMasrafYeri || "").trim().toUpperCase(),
+            String(oRow.SatinalmaPyp || "").trim().toUpperCase(),
+            String(oRow.SatisKarMerkezi || "").trim().toUpperCase(),
+            String(oRow.DefterikebirHesabi || "").trim(),
+            String(Number(oRow.Tutar || 0)),
+            String(oRow.ParaBirimi || "TRY").trim().toUpperCase(),
+            String(oRow.Pyp || "").trim().toUpperCase()
+        ].join("|")).sort();
+
+        return aNormalized.join("\n");
+    }
+
+    function fallbackHashHex(sInput) {
+        let h1 = 0xdeadbeef;
+        let h2 = 0x41c6ce57;
+        for (let i = 0; i < sInput.length; i++) {
+            const ch = sInput.charCodeAt(i);
+            h1 = Math.imul(h1 ^ ch, 2654435761);
+            h2 = Math.imul(h2 ^ ch, 1597334677);
+        }
+        h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+        h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+        const sPart = (h2 >>> 0).toString(16).padStart(8, "0") + (h1 >>> 0).toString(16).padStart(8, "0");
+        return `FB${sPart.toUpperCase()}`;
+    }
+
     return {
         V3_TEMPLATE_HEADERS,
+
+        validateRows(aRows) {
+            return validateRowList(aRows, false);
+        },
+
+        async computeRowsFingerprint(aRows) {
+            const sCanonical = normalizeCanonicalString(aRows);
+            if (!sCanonical) {
+                return "";
+            }
+            const oSubtle = globalThis.crypto && globalThis.crypto.subtle;
+            if (oSubtle && typeof TextEncoder !== "undefined") {
+                try {
+                    const oBytes = new TextEncoder().encode(sCanonical);
+                    const oHashBuf = await oSubtle.digest("SHA-256", oBytes);
+                    return Array.from(new Uint8Array(oHashBuf))
+                        .map((b) => b.toString(16).padStart(2, "0"))
+                        .join("")
+                        .toUpperCase();
+                } catch {
+                    return fallbackHashHex(sCanonical);
+                }
+            }
+            return fallbackHashHex(sCanonical);
+        },
 
         isXlsxAvailable() {
             return typeof XLSX !== "undefined";
@@ -208,9 +354,6 @@ sap.ui.define([
 
             const aNormalizedHeaders = aRawData[0].map((h) => normalizeHeader(h));
             const aRows = [];
-            const aErrors = [];
-            const oSeenKeys = new Set();
-            const oGroupIds = new Set();
 
             for (let i = 1; i < aRawData.length; i++) {
                 const aRow = aRawData[i];
@@ -221,16 +364,11 @@ sap.ui.define([
 
                 const sGrupId = getColumnValue(aNormalizedHeaders, aRow, ["GRUPID", "GRUP_ID", "GRUP ID"]);
                 const sKalemNo = getColumnValue(aNormalizedHeaders, aRow, ["KALEM", "KALEMNO", "KALEM_NO", "KALEM NO"]);
-                const aRowErrors = validateCompositeKey(sGrupId, sKalemNo, oSeenKeys, oGroupIds);
-
-                if (aRowErrors.length > 0) {
-                    aErrors.push(`Satır ${i + 1}: ${aRowErrors.join(", ")}`);
-                }
-
-                aRows.push(mapExcelRow(aNormalizedHeaders, aRow, sGrupId, sKalemNo, aRowErrors.join("; ")));
+                aRows.push(mapExcelRow(aNormalizedHeaders, aRow, sGrupId, sKalemNo, ""));
             }
 
-            return { rows: aRows, errors: aErrors, groupCount: oGroupIds.size };
+            const oValidation = validateRowList(aRows, true);
+            return { rows: aRows, errors: oValidation.errors, groupCount: oValidation.groupCount };
         },
 
         exportRowsToExcel(aRows, aColumns, sFileName, sSheetName) {

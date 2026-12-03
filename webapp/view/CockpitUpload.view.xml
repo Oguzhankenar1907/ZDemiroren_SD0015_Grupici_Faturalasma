@@ -227,20 +227,27 @@
                         class="stickyLogTable stickyTwoColTable"
                         items="{uploadView>/rows}"
                         sticky="ColumnHeaders"
-                        width="215rem">
+                        width="305rem">
                         <columns>
                             <Column width="5.5rem" styleClass="stickyCol1"><Text text="{i18n>colGrupId}"/></Column>
                             <Column width="5.5rem" styleClass="stickyCol2"><Text text="{i18n>colKalemNo}"/></Column>
                             <Column width="6.5rem"><Text text="{i18n>colKaynakSirket}"/></Column>
+                            <Column width="13rem"><Text text="{i18n>colKaynakSirketTanim}"/></Column>
                             <Column width="7.5rem"><Text text="{i18n>colTedarikci}"/></Column>
                             <Column width="6.5rem"><Text text="{i18n>colSatinalmaGrubu}"/></Column>
                             <Column width="6.5rem"><Text text="{i18n>colHedefSirket}"/></Column>
+                            <Column width="13rem"><Text text="{i18n>colHedefSirketTanim}"/></Column>
                             <Column width="7.5rem"><Text text="{i18n>colMusteri}"/></Column>
+                            <Column width="13rem"><Text text="{i18n>colMusteriTanim}"/></Column>
                             <Column width="6.5rem"><Text text="{i18n>colSatisOrg}"/></Column>
+                            <Column width="12rem"><Text text="{i18n>colSatisOrgTanim}"/></Column>
                             <Column width="6rem"><Text text="{i18n>colDagitimKanali}"/></Column>
+                            <Column width="11rem"><Text text="{i18n>colDagitimKanaliTanim}"/></Column>
                             <Column width="7rem"><Text text="{i18n>colSatisBelgeTuru}"/></Column>
+                            <Column width="11rem"><Text text="{i18n>colSatisBelgeTuruTanim}"/></Column>
                             <Column width="8.5rem"><Text text="{i18n>colKayitTarihi}"/></Column>
                             <Column width="8.5rem"><Text text="{i18n>colMalzeme}"/></Column>
+                            <Column width="14rem"><Text text="{i18n>colMalzemeTanim}"/></Column>
                             <Column width="6rem" hAlign="End"><Text text="{i18n>colMiktar}"/></Column>
                             <Column width="7rem"><Text text="{i18n>colSatisVergiSinifi}"/></Column>
                             <Column width="8.5rem"><Text text="{i18n>colSatinalmaMasrafYeri}"/></Column>
@@ -259,115 +266,136 @@
                         </columns>
 
                         <items>
-                            <ColumnListItem vAlign="Middle">
+                            <ColumnListItem
+                                vAlign="Middle"
+                                highlight="{= ${uploadView>_validationError} ? 'Error' : (${uploadView>_isCompleted} ? 'Success' : 'None') }">
                                 <cells>
                                     <!-- Grup Id & Kalem No: Daima salt okunur -->
                                     <Text text="{uploadView>GrupId}" class="sapUiBoldText lockedKeyText"/>
                                     <Text text="{uploadView>KalemNo}" class="sapUiBoldText lockedKeyText"/>
 
-                                    <!-- Kaynak Şirket -->
+                                    <!-- Kaynak Şirket (Zorunlu) -->
                                     <HBox>
                                         <Text text="{uploadView>KaynakSirket}" visible="{= !${uploadView>/editMode} || ${uploadView>_isCompleted} }"/>
-                                        <Input value="{uploadView>KaynakSirket}" maxLength="4" showValueHelp="true" valueHelpRequest=".onValueHelpRequest" app:vhType="CompanyCode" visible="{= ${uploadView>/editMode} &amp;&amp; !${uploadView>_isCompleted} }" width="5.5rem" class="editableCellHighlight"/>
+                                        <Input value="{uploadView>KaynakSirket}" maxLength="4" showValueHelp="true" valueHelpRequest=".onValueHelpRequest" app:vhType="CompanyCode" valueState="{= ${uploadView>KaynakSirket} ? 'None' : 'Error' }" visible="{= ${uploadView>/editMode} &amp;&amp; !${uploadView>_isCompleted} }" width="5.5rem" class="editableCellHighlight"/>
                                     </HBox>
+
+                                    <!-- Kaynak Şirket Tanımı (Salt Okunur) -->
+                                    <Text text="{uploadView>KaynakSirketTanim}" maxLines="2"/>
 
                                     <!-- Tedarikçi (SAP'de eşlenir) -->
                                     <Text text="{path: 'uploadView>Tedarikci', formatter: '.formatter.formatDocNumber'}"/>
 
-                                    <!-- Satınalma Grubu -->
+                                    <!-- Satınalma Grubu (Zorunlu) -->
                                     <HBox>
                                         <Text text="{uploadView>SatinalmaGrubu}" visible="{= !${uploadView>/editMode} || ${uploadView>_isCompleted} }"/>
-                                        <Input value="{uploadView>SatinalmaGrubu}" maxLength="3" showValueHelp="true" valueHelpRequest=".onValueHelpRequest" app:vhType="PurchasingGroup" visible="{= ${uploadView>/editMode} &amp;&amp; !${uploadView>_isCompleted} }" width="5.5rem" class="editableCellHighlight"/>
+                                        <Input value="{uploadView>SatinalmaGrubu}" maxLength="3" showValueHelp="true" valueHelpRequest=".onValueHelpRequest" app:vhType="PurchasingGroup" valueState="{= ${uploadView>SatinalmaGrubu} ? 'None' : 'Error' }" visible="{= ${uploadView>/editMode} &amp;&amp; !${uploadView>_isCompleted} }" width="5.5rem" class="editableCellHighlight"/>
                                     </HBox>
 
-                                    <!-- Hedef Şirket -->
+                                    <!-- Hedef Şirket (Zorunlu) -->
                                     <HBox>
                                         <Text text="{uploadView>HedefSirket}" visible="{= !${uploadView>/editMode} || ${uploadView>_isCompleted} }"/>
-                                        <Input value="{uploadView>HedefSirket}" maxLength="4" showValueHelp="true" valueHelpRequest=".onValueHelpRequest" app:vhType="CompanyCode" visible="{= ${uploadView>/editMode} &amp;&amp; !${uploadView>_isCompleted} }" width="5.5rem" class="editableCellHighlight"/>
+                                        <Input value="{uploadView>HedefSirket}" maxLength="4" showValueHelp="true" valueHelpRequest=".onValueHelpRequest" app:vhType="CompanyCode" valueState="{= ${uploadView>HedefSirket} ? 'None' : 'Error' }" visible="{= ${uploadView>/editMode} &amp;&amp; !${uploadView>_isCompleted} }" width="5.5rem" class="editableCellHighlight"/>
                                     </HBox>
+
+                                    <!-- Hedef Şirket Tanımı (Salt Okunur) -->
+                                    <Text text="{uploadView>HedefSirketTanim}" maxLines="2"/>
 
                                     <!-- Müşteri (SAP'de eşlenir) -->
                                     <Text text="{path: 'uploadView>Musteri', formatter: '.formatter.formatDocNumber'}"/>
 
-                                    <!-- Satış Org -->
+                                    <!-- Müşteri Tanımı (Salt Okunur) -->
+                                    <Text text="{uploadView>MusteriTanim}" maxLines="2"/>
+
+                                    <!-- Satış Org (Zorunlu) -->
                                     <HBox>
                                         <Text text="{uploadView>SatisOrg}" visible="{= !${uploadView>/editMode} || ${uploadView>_isCompleted} }"/>
-                                        <Input value="{uploadView>SatisOrg}" maxLength="4" showValueHelp="true" valueHelpRequest=".onValueHelpRequest" app:vhType="SalesOrganization" visible="{= ${uploadView>/editMode} &amp;&amp; !${uploadView>_isCompleted} }" width="5.5rem" class="editableCellHighlight"/>
+                                        <Input value="{uploadView>SatisOrg}" maxLength="4" showValueHelp="true" valueHelpRequest=".onValueHelpRequest" app:vhType="SalesOrganization" valueState="{= ${uploadView>SatisOrg} ? 'None' : 'Error' }" visible="{= ${uploadView>/editMode} &amp;&amp; !${uploadView>_isCompleted} }" width="5.5rem" class="editableCellHighlight"/>
                                     </HBox>
 
-                                    <!-- Dağıtım Kanalı -->
+                                    <!-- Satış Org. Tanımı (Salt Okunur) -->
+                                    <Text text="{uploadView>SatisOrgTanim}" maxLines="2"/>
+
+                                    <!-- Dağıtım Kanalı (Zorunlu) -->
                                     <HBox>
                                         <Text text="{uploadView>DagitimKanali}" visible="{= !${uploadView>/editMode} || ${uploadView>_isCompleted} }"/>
-                                        <Input value="{uploadView>DagitimKanali}" maxLength="2" showValueHelp="true" valueHelpRequest=".onValueHelpRequest" app:vhType="DistributionChannel" visible="{= ${uploadView>/editMode} &amp;&amp; !${uploadView>_isCompleted} }" width="5rem" class="editableCellHighlight"/>
+                                        <Input value="{uploadView>DagitimKanali}" maxLength="2" showValueHelp="true" valueHelpRequest=".onValueHelpRequest" app:vhType="DistributionChannel" valueState="{= ${uploadView>DagitimKanali} ? 'None' : 'Error' }" visible="{= ${uploadView>/editMode} &amp;&amp; !${uploadView>_isCompleted} }" width="5rem" class="editableCellHighlight"/>
                                     </HBox>
 
-                                    <!-- Satış Belge Türü -->
-                                    <HBox>
-                                        <Text text="{uploadView>SatisBelgeTuru}" visible="{= !${uploadView>/editMode} || ${uploadView>_isCompleted} }"/>
-                                        <Input value="{uploadView>SatisBelgeTuru}" maxLength="4" showValueHelp="true" valueHelpRequest=".onValueHelpRequest" app:vhType="SalesDocType" visible="{= ${uploadView>/editMode} &amp;&amp; !${uploadView>_isCompleted} }" width="6rem" class="editableCellHighlight"/>
-                                    </HBox>
+                                    <!-- Dağıtım Kanalı Tanımı (Salt Okunur) -->
+                                    <Text text="{uploadView>DagitimKanaliTanim}" maxLines="2"/>
 
-                                    <!-- Kayıt Tarihi -->
+                                    <!-- Satış Belge Türü (Sabit ZGRP — salt-okunur) -->
+                                    <Text text="{uploadView>SatisBelgeTuru}"/>
+
+                                    <!-- Satış Belge Türü Tanımı (Sabit Grupiçi Faturalaşma — salt-okunur) -->
+                                    <Text text="{uploadView>SatisBelgeTuruTanim}" maxLines="2"/>
+
+                                    <!-- Kayıt Tarihi (Zorunlu) -->
                                     <HBox>
                                         <Text text="{path: 'uploadView>KayitTarihi', formatter: '.formatter.formatDisplayDate'}" visible="{= !${uploadView>/editMode} || ${uploadView>_isCompleted} }"/>
                                         <DatePicker
                                             value="{uploadView>KayitTarihi}"
                                             valueFormat="yyyy-MM-dd"
                                             displayFormat="dd.MM.yyyy"
+                                            valueState="{= ${uploadView>KayitTarihi} ? 'None' : 'Error' }"
                                             visible="{= ${uploadView>/editMode} &amp;&amp; !${uploadView>_isCompleted} }"
                                             width="7.5rem"
                                             class="editableCellHighlight"/>
                                     </HBox>
 
-                                    <!-- Malzeme -->
+                                    <!-- Malzeme (Zorunlu) -->
                                     <HBox>
                                         <Text text="{uploadView>Malzeme}" visible="{= !${uploadView>/editMode} || ${uploadView>_isCompleted} }"/>
-                                        <Input value="{uploadView>Malzeme}" maxLength="40" showValueHelp="true" valueHelpRequest=".onValueHelpRequest" app:vhType="Material" visible="{= ${uploadView>/editMode} &amp;&amp; !${uploadView>_isCompleted} }" width="7.5rem" class="editableCellHighlight"/>
+                                        <Input value="{uploadView>Malzeme}" maxLength="40" showValueHelp="true" valueHelpRequest=".onValueHelpRequest" app:vhType="Material" valueState="{= ${uploadView>Malzeme} ? 'None' : 'Error' }" visible="{= ${uploadView>/editMode} &amp;&amp; !${uploadView>_isCompleted} }" width="7.5rem" class="editableCellHighlight"/>
                                     </HBox>
 
-                                    <!-- Miktar -->
+                                    <!-- Malzeme Tanımı (Salt Okunur) -->
+                                    <Text text="{uploadView>MalzemeTanim}" maxLines="2"/>
+
+                                    <!-- Miktar (Zorunlu, > 0) -->
                                     <HBox justifyContent="End" width="100%">
                                         <Text text="{uploadView>Miktar}" visible="{= !${uploadView>/editMode} || ${uploadView>_isCompleted} }"/>
-                                        <Input value="{uploadView>Miktar}" type="Number" visible="{= ${uploadView>/editMode} &amp;&amp; !${uploadView>_isCompleted} }" width="5rem" class="editableCellHighlight"/>
+                                        <Input value="{uploadView>Miktar}" type="Number" valueState="{= Number(${uploadView>Miktar}) > 0 ? 'None' : 'Error' }" visible="{= ${uploadView>/editMode} &amp;&amp; !${uploadView>_isCompleted} }" width="5rem" class="editableCellHighlight"/>
                                     </HBox>
 
-                                    <!-- Satış Vergi Sınıfı -->
+                                    <!-- Satış Vergi Sınıfı (Zorunlu + F4 TTX1) -->
                                     <HBox>
                                         <Text text="{uploadView>SatisVergiSinifi}" visible="{= !${uploadView>/editMode} || ${uploadView>_isCompleted} }"/>
-                                        <Input value="{uploadView>SatisVergiSinifi}" maxLength="4" visible="{= ${uploadView>/editMode} &amp;&amp; !${uploadView>_isCompleted} }" width="5.5rem" class="editableCellHighlight"/>
+                                        <Input value="{uploadView>SatisVergiSinifi}" maxLength="4" showValueHelp="true" valueHelpRequest=".onValueHelpRequest" app:vhType="SalesTaxClass" valueState="{= ${uploadView>SatisVergiSinifi} ? 'None' : 'Error' }" visible="{= ${uploadView>/editMode} &amp;&amp; !${uploadView>_isCompleted} }" width="5.5rem" class="editableCellHighlight"/>
                                     </HBox>
 
-                                    <!-- Satınalma Masraf Yeri -->
+                                    <!-- Satınalma Masraf Yeri (Opsiyonel) -->
                                     <HBox>
                                         <Text text="{uploadView>SatinalmaMasrafYeri}" visible="{= !${uploadView>/editMode} || ${uploadView>_isCompleted} }"/>
                                         <Input value="{uploadView>SatinalmaMasrafYeri}" maxLength="10" showValueHelp="true" valueHelpRequest=".onValueHelpRequest" app:vhType="CostCenter" visible="{= ${uploadView>/editMode} &amp;&amp; !${uploadView>_isCompleted} }" width="7.5rem" class="editableCellHighlight"/>
                                     </HBox>
 
-                                    <!-- Satış Kâr Merkezi -->
+                                    <!-- Satış Kâr Merkezi (Opsiyonel) -->
                                     <HBox>
                                         <Text text="{uploadView>SatisKarMerkezi}" visible="{= !${uploadView>/editMode} || ${uploadView>_isCompleted} }"/>
                                         <Input value="{uploadView>SatisKarMerkezi}" maxLength="10" showValueHelp="true" valueHelpRequest=".onValueHelpRequest" app:vhType="ProfitCenter" visible="{= ${uploadView>/editMode} &amp;&amp; !${uploadView>_isCompleted} }" width="7.5rem" class="editableCellHighlight"/>
                                     </HBox>
 
-                                    <!-- Defterikebir Hesabı -->
+                                    <!-- Defterikebir Hesabı (Opsiyonel) -->
                                     <HBox>
                                         <Text text="{uploadView>DefterikebirHesabi}" visible="{= !${uploadView>/editMode} || ${uploadView>_isCompleted} }"/>
                                         <Input value="{uploadView>DefterikebirHesabi}" maxLength="10" showValueHelp="true" valueHelpRequest=".onValueHelpRequest" app:vhType="GLAccount" visible="{= ${uploadView>/editMode} &amp;&amp; !${uploadView>_isCompleted} }" width="7.5rem" class="editableCellHighlight"/>
                                     </HBox>
 
-                                    <!-- Tutar -->
+                                    <!-- Tutar (Zorunlu, > 0) -->
                                     <HBox justifyContent="End" width="100%">
                                         <Text text="{uploadView>Tutar}" visible="{= !${uploadView>/editMode} || ${uploadView>_isCompleted} }"/>
-                                        <Input value="{uploadView>Tutar}" type="Number" visible="{= ${uploadView>/editMode} &amp;&amp; !${uploadView>_isCompleted} }" width="6.5rem" class="editableCellHighlight"/>
+                                        <Input value="{uploadView>Tutar}" type="Number" valueState="{= Number(${uploadView>Tutar}) > 0 ? 'None' : 'Error' }" visible="{= ${uploadView>/editMode} &amp;&amp; !${uploadView>_isCompleted} }" width="6.5rem" class="editableCellHighlight"/>
                                     </HBox>
 
-                                    <!-- Para Birimi -->
+                                    <!-- Para Birimi (Zorunlu) -->
                                     <HBox>
                                         <Text text="{uploadView>ParaBirimi}" visible="{= !${uploadView>/editMode} || ${uploadView>_isCompleted} }"/>
-                                        <Input value="{uploadView>ParaBirimi}" maxLength="5" showValueHelp="true" valueHelpRequest=".onValueHelpRequest" app:vhType="Currency" visible="{= ${uploadView>/editMode} &amp;&amp; !${uploadView>_isCompleted} }" width="4.8rem" class="editableCellHighlight"/>
+                                        <Input value="{uploadView>ParaBirimi}" maxLength="5" showValueHelp="true" valueHelpRequest=".onValueHelpRequest" app:vhType="Currency" valueState="{= ${uploadView>ParaBirimi} ? 'None' : 'Error' }" visible="{= ${uploadView>/editMode} &amp;&amp; !${uploadView>_isCompleted} }" width="4.8rem" class="editableCellHighlight"/>
                                     </HBox>
 
-                                    <!-- PYP Satış -->
+                                    <!-- PYP Satış (Opsiyonel) -->
                                     <HBox>
                                         <Text text="{uploadView>Pyp}" visible="{= !${uploadView>/editMode} || ${uploadView>_isCompleted} }"/>
                                         <Input value="{uploadView>Pyp}" maxLength="24" showValueHelp="true" valueHelpRequest=".onValueHelpRequest" app:vhType="WbsElement" visible="{= ${uploadView>/editMode} &amp;&amp; !${uploadView>_isCompleted} }" width="7.5rem" class="editableCellHighlight"/>
