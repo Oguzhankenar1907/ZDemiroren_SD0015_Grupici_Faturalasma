@@ -194,10 +194,31 @@ sap.ui.define([
         return aRowErrors;
     }
 
-    function validateSingleRow(oRow, oSeenKeys, oGroupIds) {
+    function validateSingleRow(oRow, oSeenKeys, oGroupIds, oGroupCompanyMap) {
         const sGrupId = String(oRow.GrupId ?? "").trim();
         const sKalemNo = String(oRow.KalemNo ?? "").trim();
         const aRowErrors = validateCompositeKey(sGrupId, sKalemNo, oSeenKeys, oGroupIds);
+
+        // Grup Id bazında Kaynak Şirket ve Hedef Şirket tüm kalemlerde aynı olmalıdır
+        if (sGrupId) {
+            const sKaynak = String(oRow.KaynakSirket ?? "").trim();
+            const sHedef = String(oRow.HedefSirket ?? "").trim();
+            if (!oGroupCompanyMap.has(sGrupId)) {
+                oGroupCompanyMap.set(sGrupId, { kaynak: sKaynak, hedef: sHedef });
+            } else {
+                const oExpected = oGroupCompanyMap.get(sGrupId);
+                if (!oExpected.kaynak && sKaynak) {
+                    oExpected.kaynak = sKaynak;
+                } else if (sKaynak && oExpected.kaynak && sKaynak !== oExpected.kaynak) {
+                    aRowErrors.push(`Grup Id (${sGrupId}) içinde Kaynak Şirket farklı olamaz (${oExpected.kaynak} ≠ ${sKaynak})`);
+                }
+                if (!oExpected.hedef && sHedef) {
+                    oExpected.hedef = sHedef;
+                } else if (sHedef && oExpected.hedef && sHedef !== oExpected.hedef) {
+                    aRowErrors.push(`Grup Id (${sGrupId}) içinde Hedef Şirket farklı olamaz (${oExpected.hedef} ≠ ${sHedef})`);
+                }
+            }
+        }
 
         if (oRow._isCompleted) {
             return aRowErrors;
@@ -236,6 +257,14 @@ sap.ui.define([
             aRowErrors.push(`Zorunlu alan(lar) boş: ${aMissingLabels.join(", ")}`);
         }
 
+        // SAS hesap tayini kuralı: Satınalma Masraf Yeri (K) veya PYP (P) alanlarından en az biri zorunlu
+        const sMasrafYeri = String(oRow.SatinalmaMasrafYeri ?? "").trim();
+        const sSatinalmaPyp = String(oRow.SatinalmaPyp ?? "").trim();
+        const sPyp = String(oRow.Pyp ?? "").trim();
+        if (!sMasrafYeri && !sSatinalmaPyp && !sPyp) {
+            aRowErrors.push("Satınalma Masraf Yeri veya PYP alanlarından en az biri dolu olmalıdır");
+        }
+
         return aRowErrors;
     }
 
@@ -243,9 +272,10 @@ sap.ui.define([
         const aErrors = [];
         const oSeenKeys = new Set();
         const oGroupIds = new Set();
+        const oGroupCompanyMap = new Map();
 
         (aRows || []).forEach((oRow, iIdx) => {
-            const aRowErrors = validateSingleRow(oRow, oSeenKeys, oGroupIds);
+            const aRowErrors = validateSingleRow(oRow, oSeenKeys, oGroupIds, oGroupCompanyMap);
             oRow._validationError = aRowErrors.join("; ");
             if (aRowErrors.length > 0) {
                 const iDisplayRow = bUseExcelRowNumbers ? iIdx + 2 : iIdx + 1;

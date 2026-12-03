@@ -365,10 +365,10 @@
                                         <Input value="{uploadView>SatisVergiSinifi}" maxLength="4" showValueHelp="true" valueHelpRequest=".onValueHelpRequest" app:vhType="SalesTaxClass" valueState="{= ${uploadView>SatisVergiSinifi} ? 'None' : 'Error' }" visible="{= ${uploadView>/editMode} &amp;&amp; !${uploadView>_isCompleted} }" width="5.5rem" class="editableCellHighlight"/>
                                     </HBox>
 
-                                    <!-- Satınalma Masraf Yeri (Opsiyonel) -->
+                                    <!-- Satınalma Masraf Yeri (PYP doluysa edite kapalı; PYP boşsa zorunlu) -->
                                     <HBox>
                                         <Text text="{uploadView>SatinalmaMasrafYeri}" visible="{= !${uploadView>/editMode} || ${uploadView>_isCompleted} }"/>
-                                        <Input value="{uploadView>SatinalmaMasrafYeri}" maxLength="10" showValueHelp="true" valueHelpRequest=".onValueHelpRequest" app:vhType="CostCenter" visible="{= ${uploadView>/editMode} &amp;&amp; !${uploadView>_isCompleted} }" width="7.5rem" class="editableCellHighlight"/>
+                                        <Input value="{uploadView>SatinalmaMasrafYeri}" valueLiveUpdate="true" maxLength="10" showValueHelp="true" valueHelpRequest=".onValueHelpRequest" app:vhType="CostCenter" enabled="{= !${uploadView>Pyp} &amp;&amp; !${uploadView>SatinalmaPyp} }" valueState="{= (${uploadView>SatinalmaMasrafYeri} || ${uploadView>SatinalmaPyp} || ${uploadView>Pyp}) ? 'None' : 'Error' }" visible="{= ${uploadView>/editMode} &amp;&amp; !${uploadView>_isCompleted} }" width="7.5rem" class="editableCellHighlight"/>
                                     </HBox>
 
                                     <!-- Satış Kâr Merkezi (Opsiyonel) -->
@@ -395,10 +395,10 @@
                                         <Input value="{uploadView>ParaBirimi}" maxLength="5" showValueHelp="true" valueHelpRequest=".onValueHelpRequest" app:vhType="Currency" valueState="{= ${uploadView>ParaBirimi} ? 'None' : 'Error' }" visible="{= ${uploadView>/editMode} &amp;&amp; !${uploadView>_isCompleted} }" width="4.8rem" class="editableCellHighlight"/>
                                     </HBox>
 
-                                    <!-- PYP Satış (Opsiyonel) -->
+                                    <!-- PYP Satış (Masraf Yeri boşsa zorunlu; doluysa Masraf Yeri edite kapanır) -->
                                     <HBox>
                                         <Text text="{uploadView>Pyp}" visible="{= !${uploadView>/editMode} || ${uploadView>_isCompleted} }"/>
-                                        <Input value="{uploadView>Pyp}" maxLength="24" showValueHelp="true" valueHelpRequest=".onValueHelpRequest" app:vhType="WbsElement" visible="{= ${uploadView>/editMode} &amp;&amp; !${uploadView>_isCompleted} }" width="7.5rem" class="editableCellHighlight"/>
+                                        <Input value="{uploadView>Pyp}" valueLiveUpdate="true" maxLength="24" showValueHelp="true" valueHelpRequest=".onValueHelpRequest" app:vhType="WbsElement" valueState="{= (${uploadView>SatinalmaMasrafYeri} || ${uploadView>SatinalmaPyp} || ${uploadView>Pyp}) ? 'None' : 'Error' }" visible="{= ${uploadView>/editMode} &amp;&amp; !${uploadView>_isCompleted} }" width="7.5rem" class="editableCellHighlight"/>
                                     </HBox>
 
                                     <!-- Sonuç Belgeleri -->
