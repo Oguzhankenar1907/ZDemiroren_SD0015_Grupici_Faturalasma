@@ -4,7 +4,7 @@ sap.ui.define([
 ], (Formatters) => {
     "use strict";
 
-    // V3 Excel Upload Şablonu — 17 Kolon (Satış Belge Türü sabit 'ZGRP')
+    // V3 Excel Upload Şablonu — 18 Kolon (Satış Belge Türü sabit 'ZGRP', Satınalma PYP dahil)
     const V3_TEMPLATE_HEADERS = [
         "Grup Id",
         "Kalem",
@@ -18,6 +18,7 @@ sap.ui.define([
         "Miktar",
         "Satış Vergi sınıfı",
         "Satınalma Masraf yeri",
+        "Satınalma PYP",
         "Satış Kar merkezi",
         "Defteri kebir hesabı",
         "Tutar",
@@ -147,7 +148,12 @@ sap.ui.define([
                 "SATINALAMA MASRAF YERI",
                 "MASRAF YERI"
             ]),
-            SatinalmaPyp: getColumnValue(aNormalizedHeaders, aRow, ["SATINALMA_PYP", "SATINALMA PYP"]),
+            SatinalmaPyp: getColumnValue(aNormalizedHeaders, aRow, [
+                "SATINALMA_PYP",
+                "SATINALMA PYP",
+                "SATINALAMA PYP",
+                "SATINALMA WBS"
+            ]),
             SatisKarMerkezi: getColumnValue(aNormalizedHeaders, aRow, ["SATIS_KAR_MERKEZI", "SATIS KAR MERKEZI", "KAR MERKEZI"]),
             DefterikebirHesabi: getColumnValue(aNormalizedHeaders, aRow, [
                 "DEFTERIKEBIR_HESABI",

@@ -36,6 +36,7 @@ sap.ui.define([
         { key: "Miktar", label: "Miktar" },
         { key: "SatisVergiSinifi", label: "Satış Vergi Sınıfı" },
         { key: "SatinalmaMasrafYeri", label: "Satınalma Masraf Yeri" },
+        { key: "SatinalmaPyp", label: "Satınalma PYP" },
         { key: "SatisKarMerkezi", label: "Satış Kâr Merkezi" },
         { key: "DefterikebirHesabi", label: "Defterikebir Hesabı" },
         { key: "Tutar", label: "Tutar" },

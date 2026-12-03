@@ -159,7 +159,7 @@
                         growingThreshold="50"
                         growingScrollToLoad="true"
                         sticky="ColumnHeaders"
-                        width="315rem"
+                        width="324rem"
                         updateFinished=".onTableUpdateFinished"
                         itemPress=".onRowDetailPress"
                         noDataText="{i18n>salesNoData}">
@@ -186,6 +186,7 @@
                             <Column width="6rem" hAlign="End"><Text text="{i18n>colMiktar}"/></Column>
                             <Column width="7.5rem"><Text text="{i18n>colSatisVergiSinifi}"/></Column>
                             <Column width="8.5rem"><Text text="{i18n>colSatinalmaMasrafYeri}"/></Column>
+                            <Column width="8.5rem"><Text text="{i18n>colSatinalmaPyp}"/></Column>
                             <Column width="8rem"><Text text="{i18n>colSatisKarMerkezi}"/></Column>
                             <Column width="8.5rem"><Text text="{i18n>colDefterikebirHesabi}"/></Column>
                             <Column width="7.5rem" hAlign="End"><Text text="{i18n>colTutar}"/></Column>
@@ -229,6 +230,7 @@
                                     <Text text="{Miktar}"/>
                                     <Text text="{path: 'SatisVergiSinifi', targetType: 'any', formatter: '.formatter.formatText'}"/>
                                     <Text text="{path: 'SatinalmaMasrafYeri', targetType: 'any', formatter: '.formatter.formatText'}"/>
+                                    <Text text="{path: 'SatinalmaPyp', targetType: 'any', formatter: '.formatter.formatText'}"/>
                                     <Text text="{SatisKarMerkezi}"/>
                                     <Text text="{DefterikebirHesabi}"/>
                                     <Text text="{Tutar}"/>

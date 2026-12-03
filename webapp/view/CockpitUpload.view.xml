@@ -227,7 +227,7 @@
                         class="stickyLogTable stickyTwoColTable"
                         items="{uploadView>/rows}"
                         sticky="ColumnHeaders"
-                        width="305rem">
+                        width="314rem">
                         <columns>
                             <Column width="5.5rem" styleClass="stickyCol1"><Text text="{i18n>colGrupId}"/></Column>
                             <Column width="5.5rem" styleClass="stickyCol2"><Text text="{i18n>colKalemNo}"/></Column>
@@ -251,6 +251,7 @@
                             <Column width="6rem" hAlign="End"><Text text="{i18n>colMiktar}"/></Column>
                             <Column width="7rem"><Text text="{i18n>colSatisVergiSinifi}"/></Column>
                             <Column width="8.5rem"><Text text="{i18n>colSatinalmaMasrafYeri}"/></Column>
+                            <Column width="8.5rem"><Text text="{i18n>colSatinalmaPyp}"/></Column>
                             <Column width="8rem"><Text text="{i18n>colSatisKarMerkezi}"/></Column>
                             <Column width="8rem"><Text text="{i18n>colDefterikebirHesabi}"/></Column>
                             <Column width="7.5rem" hAlign="End"><Text text="{i18n>colTutar}"/></Column>
@@ -369,6 +370,12 @@
                                     <HBox>
                                         <Text text="{uploadView>SatinalmaMasrafYeri}" visible="{= !${uploadView>/editMode} || ${uploadView>_isCompleted} }"/>
                                         <Input value="{uploadView>SatinalmaMasrafYeri}" valueLiveUpdate="true" maxLength="10" showValueHelp="true" valueHelpRequest=".onValueHelpRequest" app:vhType="CostCenter" enabled="{= !${uploadView>Pyp} &amp;&amp; !${uploadView>SatinalmaPyp} }" valueState="{= (${uploadView>SatinalmaMasrafYeri} || ${uploadView>SatinalmaPyp} || ${uploadView>Pyp}) ? 'None' : 'Error' }" visible="{= ${uploadView>/editMode} &amp;&amp; !${uploadView>_isCompleted} }" width="7.5rem" class="editableCellHighlight"/>
+                                    </HBox>
+
+                                    <!-- Satınalma PYP (MM SAS Hesap Tayini P — Masraf Yeri boşsa zorunlu) -->
+                                    <HBox>
+                                        <Text text="{uploadView>SatinalmaPyp}" visible="{= !${uploadView>/editMode} || ${uploadView>_isCompleted} }"/>
+                                        <Input value="{uploadView>SatinalmaPyp}" valueLiveUpdate="true" maxLength="24" showValueHelp="true" valueHelpRequest=".onValueHelpRequest" app:vhType="WbsElement" valueState="{= (${uploadView>SatinalmaMasrafYeri} || ${uploadView>SatinalmaPyp} || ${uploadView>Pyp}) ? 'None' : 'Error' }" visible="{= ${uploadView>/editMode} &amp;&amp; !${uploadView>_isCompleted} }" width="7.5rem" class="editableCellHighlight"/>
                                     </HBox>
 
                                     <!-- Satış Kâr Merkezi (Opsiyonel) -->
