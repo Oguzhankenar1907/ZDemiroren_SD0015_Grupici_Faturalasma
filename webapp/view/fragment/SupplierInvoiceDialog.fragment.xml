@@ -75,6 +75,7 @@
                             <Input
                                 id="invInputCostCenter"
                                 value="{invDialogModel>/costCenter}"
+                                valueLiveUpdate="true"
                                 maxLength="10"
                                 showValueHelp="true"
                                 valueHelpRequest=".onValueHelpRequest"
@@ -89,7 +90,8 @@
                                 maxLength="24"
                                 showValueHelp="true"
                                 valueHelpRequest=".onValueHelpRequest"
-                                app:vhType="WbsElement"/>
+                                app:vhType="WbsElement"
+                                enabled="{= !${invDialogModel>/costCenter} || !!${invDialogModel>/wbsElement} }"/>
 
                             <Label text="{i18n>invLblGlAccount}"/>
                             <Input

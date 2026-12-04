@@ -372,10 +372,10 @@
                                         <Input value="{uploadView>SatinalmaMasrafYeri}" valueLiveUpdate="true" maxLength="10" showValueHelp="true" valueHelpRequest=".onValueHelpRequest" app:vhType="CostCenter" enabled="{= !${uploadView>Pyp} &amp;&amp; !${uploadView>SatinalmaPyp} }" valueState="{= (${uploadView>SatinalmaMasrafYeri} || ${uploadView>SatinalmaPyp} || ${uploadView>Pyp}) ? 'None' : 'Error' }" visible="{= ${uploadView>/editMode} &amp;&amp; !${uploadView>_isCompleted} }" width="7.5rem" class="editableCellHighlight"/>
                                     </HBox>
 
-                                    <!-- Satınalma PYP (MM SAS Hesap Tayini P — Masraf Yeri boşsa zorunlu) -->
+                                    <!-- Satınalma PYP (MM SAS Hesap Tayini P — Masraf Yeri doluysa edite kapalı) -->
                                     <HBox>
                                         <Text text="{uploadView>SatinalmaPyp}" visible="{= !${uploadView>/editMode} || ${uploadView>_isCompleted} }"/>
-                                        <Input value="{uploadView>SatinalmaPyp}" valueLiveUpdate="true" maxLength="24" showValueHelp="true" valueHelpRequest=".onValueHelpRequest" app:vhType="WbsElement" valueState="{= (${uploadView>SatinalmaMasrafYeri} || ${uploadView>SatinalmaPyp} || ${uploadView>Pyp}) ? 'None' : 'Error' }" visible="{= ${uploadView>/editMode} &amp;&amp; !${uploadView>_isCompleted} }" width="7.5rem" class="editableCellHighlight"/>
+                                        <Input value="{uploadView>SatinalmaPyp}" valueLiveUpdate="true" maxLength="24" showValueHelp="true" valueHelpRequest=".onValueHelpRequest" app:vhType="WbsElement" enabled="{= !${uploadView>SatinalmaMasrafYeri} || !!${uploadView>SatinalmaPyp} }" valueState="{= (${uploadView>SatinalmaMasrafYeri} || ${uploadView>SatinalmaPyp} || ${uploadView>Pyp}) ? 'None' : 'Error' }" visible="{= ${uploadView>/editMode} &amp;&amp; !${uploadView>_isCompleted} }" width="7.5rem" class="editableCellHighlight"/>
                                     </HBox>
 
                                     <!-- Satış Kâr Merkezi (Opsiyonel) -->

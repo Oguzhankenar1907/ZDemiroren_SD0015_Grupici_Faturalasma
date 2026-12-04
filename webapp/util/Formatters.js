@@ -141,6 +141,10 @@ sap.ui.define([
             return !String(sSatinalmaPyp || "").trim() && !String(sPyp || "").trim();
         },
 
+        formatPypEnabled(sCostCenter, sCurrentPyp) {
+            return !String(sCostCenter || "").trim() || Boolean(String(sCurrentPyp || "").trim());
+        },
+
         generateUploadId() {
             const oNow = new Date();
             const sStamp = [

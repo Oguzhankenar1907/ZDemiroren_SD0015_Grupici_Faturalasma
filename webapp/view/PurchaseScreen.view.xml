@@ -282,6 +282,7 @@
                                             visible="{parts: [{path: 'purchaseView>/editMode', targetType: 'any'}, {path: 'SatinalmaFaturasi', targetType: 'any'}], formatter: '.formatter.formatReadOnlyVisible'}"/>
                                         <Input
                                             value="{path: 'SatinalmaMasrafYeri', type: 'sap.ui.model.odata.type.String'}"
+                                            valueLiveUpdate="true"
                                             maxLength="10"
                                             showValueHelp="true"
                                             valueHelpRequest=".onValueHelpRequest"
@@ -292,7 +293,7 @@
                                             visible="{parts: [{path: 'purchaseView>/editMode', targetType: 'any'}, {path: 'SatinalmaFaturasi', targetType: 'any'}], formatter: '.formatter.formatEditInputVisible'}"/>
                                     </HBox>
 
-                                    <!-- Satınalma PYP: Fatura kesilene kadar editable -->
+                                    <!-- Satınalma PYP: Fatura kesilene kadar editable (Masraf Yeri doluysa edite kapalı) -->
                                     <HBox>
                                         <Text
                                             text="{path: 'SatinalmaPyp', targetType: 'any', formatter: '.formatter.formatText'}"
@@ -304,6 +305,7 @@
                                             showValueHelp="true"
                                             valueHelpRequest=".onValueHelpRequest"
                                             app:vhType="WbsElement"
+                                            enabled="{parts: [{path: 'SatinalmaMasrafYeri', targetType: 'any'}, {path: 'SatinalmaPyp', targetType: 'any'}], formatter: '.formatter.formatPypEnabled'}"
                                             width="8.5rem"
                                             class="editableCellHighlight"
                                             visible="{parts: [{path: 'purchaseView>/editMode', targetType: 'any'}, {path: 'SatinalmaFaturasi', targetType: 'any'}], formatter: '.formatter.formatEditInputVisible'}"/>
