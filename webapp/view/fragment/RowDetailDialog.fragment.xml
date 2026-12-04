@@ -139,7 +139,7 @@
                         <IconTabFilter text="{i18n>detailTabSd}" icon="sap-icon://sales-order" key="sd">
                             <VBox class="detailTabInner">
                                 <MessageStrip
-                                    text="{= ${detailModel>/SdMessage} ? ${detailModel>/SdMessage} : ${i18n>detailNoProcessYet} }"
+                                    text="{parts: [{path: 'detailModel>/SdMessage'}, {path: 'i18n>detailNoProcessYet'}], formatter: '.formatter.formatDetailStatusMessage'}"
                                     type="{= ${detailModel>/SdStatus} === 'BAŞARILI' ? 'Success' : (${detailModel>/SdStatus} === 'HATA' ? 'Error' : 'Information')}"
                                     showIcon="true"
                                     class="detailStatusStrip"/>
@@ -190,7 +190,7 @@
                         <IconTabFilter text="{i18n>detailTabMm}" icon="sap-icon://supplier" key="mm">
                             <VBox class="detailTabInner">
                                 <MessageStrip
-                                    text="{= ${detailModel>/MmMessage} ? ${detailModel>/MmMessage} : ${i18n>detailNoProcessYet} }"
+                                    text="{parts: [{path: 'detailModel>/MmMessage'}, {path: 'i18n>detailNoProcessYet'}], formatter: '.formatter.formatDetailStatusMessage'}"
                                     type="{= ${detailModel>/MmStatus} === 'BAŞARILI' ? 'Success' : (${detailModel>/MmStatus} === 'HATA' ? 'Error' : 'Information')}"
                                     showIcon="true"
                                     class="detailStatusStrip"/>

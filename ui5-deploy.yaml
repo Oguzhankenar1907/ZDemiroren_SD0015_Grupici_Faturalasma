@@ -20,6 +20,6 @@ builder:
         app:
           name: Z_SD0015_FATURA
           package: ZSD
-          transport: HMXK900735
+          transport: HMXK900737
         exclude:
           - /test/

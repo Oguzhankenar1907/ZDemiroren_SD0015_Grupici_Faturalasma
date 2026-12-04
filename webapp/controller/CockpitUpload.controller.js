@@ -7,8 +7,9 @@ sap.ui.define([
     "sap/m/MessageToast",
     "sap/ui/core/BusyIndicator",
     "com/demiroren/golive/zsd0015grupicifatura/util/ExcelHelper",
-    "com/demiroren/golive/zsd0015grupicifatura/util/Formatters"
-], (Controller, JSONModel, Filter, FilterOperator, MessageBox, MessageToast, BusyIndicator, ExcelHelper, Formatters) => {
+    "com/demiroren/golive/zsd0015grupicifatura/util/Formatters",
+    "com/demiroren/golive/zsd0015grupicifatura/util/ErrorTranslator"
+], (Controller, JSONModel, Filter, FilterOperator, MessageBox, MessageToast, BusyIndicator, ExcelHelper, Formatters, ErrorTranslator) => {
     "use strict";
 
     const ACTION_NAMESPACE = "com.sap.gateway.srvd.zui_sd0015_log_o4.v0001.";
@@ -724,11 +725,9 @@ sap.ui.define([
         /* =========================================================== */
 
         onShowMessage(oEvent) {
-            const sMsg = oEvent.getSource().getText();
-            if (!sMsg || sMsg.trim().toUpperCase() === "BAŞARILI") {
-                return;
-            }
-            MessageBox.information(sMsg, { title: this._getText("msgDetailTitle") });
+            const oSource = oEvent.getSource();
+            const sRawMsg = (oSource.data && oSource.data("rawMessage")) || oSource.getText();
+            ErrorTranslator.showErrorDialog(sRawMsg, this._getText("msgDetailTitle"));
         },
 
         onExportList() {

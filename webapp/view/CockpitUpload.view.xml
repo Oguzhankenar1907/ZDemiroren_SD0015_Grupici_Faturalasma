@@ -422,7 +422,8 @@
                                             state="{path: 'uploadView>SdStatus', formatter: '.formatter.formatStatusState'}"
                                             icon="{path: 'uploadView>SdStatus', formatter: '.formatter.formatStatusIcon'}"/>
                                         <Link
-                                            text="{uploadView>SdMessage}"
+                                            text="{path: 'uploadView>SdMessage', formatter: '.formatter.formatErrorSummary'}"
+                                            app:rawMessage="{uploadView>SdMessage}"
                                             visible="{parts: [{path: 'uploadView>SdStatus', targetType: 'any'}, {path: 'uploadView>SdMessage', targetType: 'any'}], formatter: '.formatter.formatMessageVisible'}"
                                             press=".onShowMessage"/>
                                     </VBox>
@@ -434,7 +435,8 @@
                                             state="{path: 'uploadView>MmStatus', formatter: '.formatter.formatStatusState'}"
                                             icon="{path: 'uploadView>MmStatus', formatter: '.formatter.formatStatusIcon'}"/>
                                         <Link
-                                            text="{uploadView>MmMessage}"
+                                            text="{path: 'uploadView>MmMessage', formatter: '.formatter.formatErrorSummary'}"
+                                            app:rawMessage="{uploadView>MmMessage}"
                                             visible="{parts: [{path: 'uploadView>MmStatus', targetType: 'any'}, {path: 'uploadView>MmMessage', targetType: 'any'}], formatter: '.formatter.formatMessageVisible'}"
                                             press=".onShowMessage"/>
                                     </VBox>

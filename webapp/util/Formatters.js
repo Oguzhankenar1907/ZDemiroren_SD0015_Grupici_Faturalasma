@@ -1,4 +1,6 @@
-sap.ui.define([], () => {
+sap.ui.define([
+    "com/demiroren/golive/zsd0015grupicifatura/util/ErrorTranslator"
+], (ErrorTranslator) => {
     "use strict";
 
     return {
@@ -94,6 +96,18 @@ sap.ui.define([], () => {
             return true;
         },
 
+        formatErrorSummary(sMessage) {
+            return ErrorTranslator.formatShortMessage(sMessage);
+        },
+
+        formatDetailStatusMessage(sMessage, sEmptyFallback) {
+            const sClean = String(sMessage || "").trim();
+            if (!sClean) {
+                return sEmptyFallback || "Henüz işlem yapılmadı.";
+            }
+            return ErrorTranslator.formatShortMessage(sClean);
+        },
+
         formatDocNumber(sDoc) {
             return sDoc || "—";
         },
@@ -121,6 +135,10 @@ sap.ui.define([], () => {
 
         formatEditInputVisible(bEditMode, sSupplierInvoice) {
             return Boolean(bEditMode) && !sSupplierInvoice;
+        },
+
+        formatCostCenterEnabled(sSatinalmaPyp, sPyp) {
+            return !String(sSatinalmaPyp || "").trim() && !String(sPyp || "").trim();
         },
 
         generateUploadId() {

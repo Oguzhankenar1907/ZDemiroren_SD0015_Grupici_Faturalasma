@@ -78,12 +78,14 @@
                                 maxLength="10"
                                 showValueHelp="true"
                                 valueHelpRequest=".onValueHelpRequest"
-                                app:vhType="CostCenter"/>
+                                app:vhType="CostCenter"
+                                enabled="{= !${invDialogModel>/wbsElement} }"/>
 
                             <Label text="{i18n>invLblPyp}"/>
                             <Input
                                 id="invInputPyp"
                                 value="{invDialogModel>/wbsElement}"
+                                valueLiveUpdate="true"
                                 maxLength="24"
                                 showValueHelp="true"
                                 valueHelpRequest=".onValueHelpRequest"

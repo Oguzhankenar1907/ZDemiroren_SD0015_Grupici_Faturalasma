@@ -249,7 +249,8 @@
                                             state="{path: 'SdStatus', targetType: 'any', formatter: '.formatter.formatStatusState'}"
                                             icon="{path: 'SdStatus', targetType: 'any', formatter: '.formatter.formatStatusIcon'}"/>
                                         <Link
-                                            text="{SdMessage}"
+                                            text="{path: 'SdMessage', targetType: 'any', formatter: '.formatter.formatErrorSummary'}"
+                                            app:rawMessage="{SdMessage}"
                                             visible="{parts: [{path: 'SdStatus', targetType: 'any'}, {path: 'SdMessage', targetType: 'any'}], formatter: '.formatter.formatMessageVisible'}"
                                             press=".onShowMessage"/>
                                     </VBox>
@@ -259,7 +260,8 @@
                                             state="{path: 'MmStatus', targetType: 'any', formatter: '.formatter.formatStatusState'}"
                                             icon="{path: 'MmStatus', targetType: 'any', formatter: '.formatter.formatStatusIcon'}"/>
                                         <Link
-                                            text="{MmMessage}"
+                                            text="{path: 'MmMessage', targetType: 'any', formatter: '.formatter.formatErrorSummary'}"
+                                            app:rawMessage="{MmMessage}"
                                             visible="{parts: [{path: 'MmStatus', targetType: 'any'}, {path: 'MmMessage', targetType: 'any'}], formatter: '.formatter.formatMessageVisible'}"
                                             press=".onShowMessage"/>
                                     </VBox>

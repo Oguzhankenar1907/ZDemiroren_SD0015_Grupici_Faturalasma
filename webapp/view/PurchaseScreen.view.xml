@@ -275,7 +275,7 @@
                                     <Text text="{Malzeme}"/>
                                     <Text text="{Miktar}"/>
 
-                                    <!-- Satınalma Masraf Yeri: Fatura kesilene kadar editable -->
+                                    <!-- Satınalma Masraf Yeri: Fatura kesilene kadar editable (PYP doluysa edite kapalı) -->
                                     <HBox>
                                         <Text
                                             text="{path: 'SatinalmaMasrafYeri', targetType: 'any', formatter: '.formatter.formatText'}"
@@ -286,6 +286,7 @@
                                             showValueHelp="true"
                                             valueHelpRequest=".onValueHelpRequest"
                                             app:vhType="CostCenter"
+                                            enabled="{parts: [{path: 'SatinalmaPyp', targetType: 'any'}, {path: 'Pyp', targetType: 'any'}], formatter: '.formatter.formatCostCenterEnabled'}"
                                             width="8rem"
                                             class="editableCellHighlight"
                                             visible="{parts: [{path: 'purchaseView>/editMode', targetType: 'any'}, {path: 'SatinalmaFaturasi', targetType: 'any'}], formatter: '.formatter.formatEditInputVisible'}"/>
@@ -298,6 +299,7 @@
                                             visible="{parts: [{path: 'purchaseView>/editMode', targetType: 'any'}, {path: 'SatinalmaFaturasi', targetType: 'any'}], formatter: '.formatter.formatReadOnlyVisible'}"/>
                                         <Input
                                             value="{path: 'SatinalmaPyp', type: 'sap.ui.model.odata.type.String'}"
+                                            valueLiveUpdate="true"
                                             maxLength="24"
                                             showValueHelp="true"
                                             valueHelpRequest=".onValueHelpRequest"
@@ -341,7 +343,8 @@
                                             state="{path: 'MmStatus', targetType: 'any', formatter: '.formatter.formatStatusState'}"
                                             icon="{path: 'MmStatus', targetType: 'any', formatter: '.formatter.formatStatusIcon'}"/>
                                         <Link
-                                            text="{MmMessage}"
+                                            text="{path: 'MmMessage', targetType: 'any', formatter: '.formatter.formatErrorSummary'}"
+                                            app:rawMessage="{MmMessage}"
                                             visible="{parts: [{path: 'MmStatus', targetType: 'any'}, {path: 'MmMessage', targetType: 'any'}], formatter: '.formatter.formatMessageVisible'}"
                                             press=".onShowMessage"/>
                                     </VBox>

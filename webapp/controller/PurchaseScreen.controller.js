@@ -6,8 +6,9 @@ sap.ui.define([
     "sap/m/MessageBox",
     "sap/m/MessageToast",
     "com/demiroren/golive/zsd0015grupicifatura/util/ExcelHelper",
-    "com/demiroren/golive/zsd0015grupicifatura/util/Formatters"
-], (Controller, JSONModel, Filter, FilterOperator, MessageBox, MessageToast, ExcelHelper, Formatters) => {
+    "com/demiroren/golive/zsd0015grupicifatura/util/Formatters",
+    "com/demiroren/golive/zsd0015grupicifatura/util/ErrorTranslator"
+], (Controller, JSONModel, Filter, FilterOperator, MessageBox, MessageToast, ExcelHelper, Formatters, ErrorTranslator) => {
     "use strict";
 
     const ACTION_NAMESPACE = "com.sap.gateway.srvd.zui_sd0015_log_o4.v0001.";
@@ -244,7 +245,12 @@ sap.ui.define([
 
             this._oSelectedInvoiceContext = oContext;
 
-            const sDefaultRef = oRow.EfaturaNo ? String(oRow.EfaturaNo).slice(0, 16) : "";
+            const sDefaultTaxCode = String(oRow.VergiGostergesi || "").trim();
+            const sDefaultRef = String(oRow.FaturaRefId || oRow.EfaturaNo || oRow.SatisFaturasi || "").trim().slice(0, 16);
+            const sDefaultCostCenter = String(oRow.SatinalmaMasrafYeri || "").trim();
+            const sDefaultPyp = String(oRow.SatinalmaPyp || oRow.Pyp || "").trim();
+            const sDefaultGlAccount = String(oRow.DefterikebirHesabi || "").trim();
+
             const oInvDialogModel = this.getView().getModel("invDialogModel");
             oInvDialogModel.setData({
                 satinalmaBelgesi: oRow.SatinalmaBelgesi || "",
@@ -256,14 +262,17 @@ sap.ui.define([
                 miktar: oRow.Miktar || "",
                 tutar: oRow.Tutar || "",
                 paraBirimi: oRow.ParaBirimi || "",
-                currentCostCenter: oRow.SatinalmaMasrafYeri || "-",
-                currentPyp: oRow.SatinalmaPyp || "-",
-                currentGlAccount: oRow.DefterikebirHesabi || "-",
-                taxCode: "",
+                currentCostCenter: sDefaultCostCenter || "-",
+                currentPyp: sDefaultPyp || "-",
+                currentGlAccount: sDefaultGlAccount || "-",
+                taxCode: sDefaultTaxCode,
                 invoiceRefId: sDefaultRef,
-                costCenter: "",
-                wbsElement: "",
-                glAccount: "",
+                costCenter: sDefaultCostCenter,
+                wbsElement: sDefaultPyp,
+                glAccount: sDefaultGlAccount,
+                initialCostCenter: sDefaultCostCenter,
+                initialWbsElement: sDefaultPyp,
+                initialGlAccount: sDefaultGlAccount,
                 taxCodeState: "None",
                 refIdState: "None"
             });
@@ -321,6 +330,16 @@ sap.ui.define([
             const sPyp = String(oInvModel.getProperty("/wbsElement") || "").trim();
             const sGlAccount = String(oInvModel.getProperty("/glAccount") || "").trim();
 
+            const sInitialCostCenter = String(oInvModel.getProperty("/initialCostCenter") || "").trim();
+            const sInitialPyp = String(oInvModel.getProperty("/initialWbsElement") || "").trim();
+            const sInitialGlAccount = String(oInvModel.getProperty("/initialGlAccount") || "").trim();
+
+            // Sadece pop-up'ta kullanıcı tarafından değiştirilen opsiyonel alanları override olarak gönder
+            // (Çok kalemli SAS'ta değiştirilmemiş alanların diğer kalemleri ezmesini engeller; PYP doluysa Masraf Yeri gönderilmez)
+            const sOverrideCostCenter = (!sPyp && sCostCenter !== sInitialCostCenter) ? sCostCenter : "";
+            const sOverridePyp = (sPyp !== sInitialPyp) ? sPyp : "";
+            const sOverrideGlAccount = (sGlAccount !== sInitialGlAccount) ? sGlAccount : "";
+
             this._oInvoiceDialog.setBusy(true);
             try {
                 const oModel = this.getView().getModel();
@@ -331,9 +350,9 @@ sap.ui.define([
 
                 oActionCtx.setParameter("vergi_gostergesi", sTaxCode);
                 oActionCtx.setParameter("fatura_ref_id", sRefId);
-                oActionCtx.setParameter("satinalma_masraf_yeri", sCostCenter);
-                oActionCtx.setParameter("satinalma_pyp", sPyp);
-                oActionCtx.setParameter("defterikebir_hesabi", sGlAccount);
+                oActionCtx.setParameter("satinalma_masraf_yeri", sOverrideCostCenter);
+                oActionCtx.setParameter("satinalma_pyp", sOverridePyp);
+                oActionCtx.setParameter("defterikebir_hesabi", sOverrideGlAccount);
 
                 await oActionCtx.execute();
 
@@ -351,7 +370,10 @@ sap.ui.define([
                         oRes.SatinalmaMuhBelgesi || "-"
                     ]));
                 } else {
-                    MessageBox.error(this._getText("msgInvError", [oRes.MmMessage || "Bilinmeyen hata"]));
+                    ErrorTranslator.showErrorDialog(
+                        oRes.MmMessage || "Satınalma faturası oluşturulamadı.",
+                        this._getText("msgMmDetailTitle")
+                    );
                 }
             } catch (err) {
                 MessageBox.error(this._getText("msgActionError", [err.message]));
@@ -393,11 +415,9 @@ sap.ui.define([
         },
 
         onShowMessage(oEvent) {
-            const sMsg = oEvent.getSource().getText();
-            if (!sMsg || sMsg.trim().toUpperCase() === "BAŞARILI") {
-                return;
-            }
-            MessageBox.information(sMsg, { title: this._getText("msgMmDetailTitle") });
+            const oSource = oEvent.getSource();
+            const sRawMsg = (oSource.data && oSource.data("rawMessage")) || oSource.getText();
+            ErrorTranslator.showErrorDialog(sRawMsg, this._getText("msgMmDetailTitle"));
         },
 
         async onRowDetailPress(oEvent) {
