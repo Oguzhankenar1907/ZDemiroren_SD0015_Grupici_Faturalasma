@@ -132,8 +132,15 @@ sap.ui.define([
             oSalesModel.setProperty("/kpiPurchaseOrder", iPurchaseOrder);
         },
 
+        _buildCompletedBaseFilters() {
+            return [
+                new Filter("SdStatus", FilterOperator.EQ, "BAŞARILI"),
+                new Filter("MmStatus", FilterOperator.EQ, "BAŞARILI")
+            ];
+        },
+
         onFilterSearch() {
-            const aFilters = [];
+            const aUserFilters = [];
             const sKaynak = this.byId("salesFilterKaynakSirket").getValue().trim();
             const sHedef = this.byId("salesFilterHedefSirket").getValue().trim();
             const oDateRange = this.byId("salesFilterKayitTarihi");
@@ -141,26 +148,28 @@ sap.ui.define([
             const oDateTo = oDateRange.getSecondDateValue();
 
             if (sKaynak) {
-                aFilters.push(new Filter("KaynakSirket", FilterOperator.EQ, sKaynak));
+                aUserFilters.push(new Filter("KaynakSirket", FilterOperator.EQ, sKaynak));
             }
             if (sHedef) {
-                aFilters.push(new Filter("HedefSirket", FilterOperator.EQ, sHedef));
+                aUserFilters.push(new Filter("HedefSirket", FilterOperator.EQ, sHedef));
             }
             if (oDateFrom && oDateTo) {
-                aFilters.push(new Filter(
+                aUserFilters.push(new Filter(
                     "KayitTarihi",
                     FilterOperator.BT,
                     Formatters.formatDate(oDateFrom),
                     Formatters.formatDate(oDateTo)
                 ));
             } else if (oDateFrom) {
-                aFilters.push(new Filter("KayitTarihi", FilterOperator.EQ, Formatters.formatDate(oDateFrom)));
+                aUserFilters.push(new Filter("KayitTarihi", FilterOperator.EQ, Formatters.formatDate(oDateFrom)));
             }
 
-            if (aFilters.length === 0) {
+            if (aUserFilters.length === 0) {
                 MessageBox.warning(this._getText("msgSalesFilterRequired"));
                 return;
             }
+
+            const aFilters = this._buildCompletedBaseFilters().concat(aUserFilters);
 
             const oSalesModel = this.getView().getModel("salesView");
             oSalesModel.setProperty("/hasSearched", true);

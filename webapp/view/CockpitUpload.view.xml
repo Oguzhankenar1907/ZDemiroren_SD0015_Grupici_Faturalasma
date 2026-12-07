@@ -188,6 +188,21 @@
                         type="Reject"
                         enabled="{= ${uploadView>/totalRows} > 0 &amp;&amp; !${uploadView>/isProcessing} }"
                         press=".onClearList"/>
+
+                    <ToolbarSeparator/>
+
+                    <Button
+                        id="btnFailedRecordsToolbar"
+                        text="{= ${uploadView>/failedGroupCount} > 0 ? ${i18n>btnFailedRecords} + ' (' + ${uploadView>/failedGroupCount} + ')' : ${i18n>btnFailedRecords} }"
+                        icon="sap-icon://alert"
+                        type="{= ${uploadView>/failedGroupCount} > 0 ? 'Attention' : 'Transparent' }"
+                        enabled="{= !${uploadView>/isProcessing} &amp;&amp; !${uploadView>/editMode} }"
+                        press=".onOpenFailedRecordsDialog"
+                        tooltip="{i18n>uploadTooltipFailed}">
+                        <layoutData>
+                            <OverflowToolbarLayoutData priority="NeverOverflow"/>
+                        </layoutData>
+                    </Button>
                 </OverflowToolbar>
 
                 <!-- Ortalanmış Modern Boş Durum Kartı (Henüz Excel Yüklenmemişse) -->
@@ -201,11 +216,19 @@
                         title="{i18n>uploadEmptyTitle}"
                         description="{i18n>uploadEmptyDesc}">
                         <additionalContent>
-                            <Button
-                                text="{i18n>btnDownloadTemplate}"
-                                icon="sap-icon://excel-attachment"
-                                type="Emphasized"
-                                press=".onDownloadTemplate"/>
+                            <HBox justifyContent="Center" wrap="Wrap">
+                                <Button
+                                    text="{i18n>btnDownloadTemplate}"
+                                    icon="sap-icon://excel-attachment"
+                                    type="Emphasized"
+                                    press=".onDownloadTemplate"/>
+                                <Button
+                                    text="{= ${uploadView>/failedGroupCount} > 0 ? ${i18n>btnFailedRecords} + ' (' + ${uploadView>/failedGroupCount} + ')' : ${i18n>btnFailedRecords} }"
+                                    icon="sap-icon://alert"
+                                    type="{= ${uploadView>/failedGroupCount} > 0 ? 'Attention' : 'Default' }"
+                                    press=".onOpenFailedRecordsDialog"
+                                    class="sapUiTinyMarginBegin"/>
+                            </HBox>
                         </additionalContent>
                     </IllustratedMessage>
                 </VBox>
@@ -275,10 +298,10 @@
                                     <Text text="{uploadView>GrupId}" class="sapUiBoldText lockedKeyText"/>
                                     <Text text="{uploadView>KalemNo}" class="sapUiBoldText lockedKeyText"/>
 
-                                    <!-- Kaynak Şirket (Zorunlu) -->
+                                    <!-- Kaynak Şirket (Zorunlu — SD oluştuysa kilitli) -->
                                     <HBox>
-                                        <Text text="{uploadView>KaynakSirket}" visible="{= !${uploadView>/editMode} || ${uploadView>_isCompleted} }"/>
-                                        <Input value="{uploadView>KaynakSirket}" maxLength="4" showValueHelp="true" valueHelpRequest=".onValueHelpRequest" app:vhType="CompanyCode" valueState="{= ${uploadView>KaynakSirket} ? 'None' : 'Error' }" visible="{= ${uploadView>/editMode} &amp;&amp; !${uploadView>_isCompleted} }" width="5.5rem" class="editableCellHighlight"/>
+                                        <Text text="{uploadView>KaynakSirket}" visible="{= !${uploadView>/editMode} || ${uploadView>_isCompleted} || ${uploadView>_sdLocked} }"/>
+                                        <Input value="{uploadView>KaynakSirket}" maxLength="4" showValueHelp="true" valueHelpRequest=".onValueHelpRequest" app:vhType="CompanyCode" valueState="{= ${uploadView>KaynakSirket} ? 'None' : 'Error' }" visible="{= ${uploadView>/editMode} &amp;&amp; !${uploadView>_isCompleted} &amp;&amp; !${uploadView>_sdLocked} }" width="5.5rem" class="editableCellHighlight"/>
                                     </HBox>
 
                                     <!-- Kaynak Şirket Tanımı (Salt Okunur) -->
@@ -287,16 +310,16 @@
                                     <!-- Tedarikçi (SAP'de eşlenir) -->
                                     <Text text="{path: 'uploadView>Tedarikci', formatter: '.formatter.formatDocNumber'}"/>
 
-                                    <!-- Satınalma Grubu (Zorunlu) -->
+                                    <!-- Satınalma Grubu (Zorunlu — SAS oluşana kadar düzenlenebilir) -->
                                     <HBox>
                                         <Text text="{uploadView>SatinalmaGrubu}" visible="{= !${uploadView>/editMode} || ${uploadView>_isCompleted} }"/>
                                         <Input value="{uploadView>SatinalmaGrubu}" maxLength="3" showValueHelp="true" valueHelpRequest=".onValueHelpRequest" app:vhType="PurchasingGroup" valueState="{= ${uploadView>SatinalmaGrubu} ? 'None' : 'Error' }" visible="{= ${uploadView>/editMode} &amp;&amp; !${uploadView>_isCompleted} }" width="5.5rem" class="editableCellHighlight"/>
                                     </HBox>
 
-                                    <!-- Hedef Şirket (Zorunlu) -->
+                                    <!-- Hedef Şirket (Zorunlu — SD oluştuysa kilitli) -->
                                     <HBox>
-                                        <Text text="{uploadView>HedefSirket}" visible="{= !${uploadView>/editMode} || ${uploadView>_isCompleted} }"/>
-                                        <Input value="{uploadView>HedefSirket}" maxLength="4" showValueHelp="true" valueHelpRequest=".onValueHelpRequest" app:vhType="CompanyCode" valueState="{= ${uploadView>HedefSirket} ? 'None' : 'Error' }" visible="{= ${uploadView>/editMode} &amp;&amp; !${uploadView>_isCompleted} }" width="5.5rem" class="editableCellHighlight"/>
+                                        <Text text="{uploadView>HedefSirket}" visible="{= !${uploadView>/editMode} || ${uploadView>_isCompleted} || ${uploadView>_sdLocked} }"/>
+                                        <Input value="{uploadView>HedefSirket}" maxLength="4" showValueHelp="true" valueHelpRequest=".onValueHelpRequest" app:vhType="CompanyCode" valueState="{= ${uploadView>HedefSirket} ? 'None' : 'Error' }" visible="{= ${uploadView>/editMode} &amp;&amp; !${uploadView>_isCompleted} &amp;&amp; !${uploadView>_sdLocked} }" width="5.5rem" class="editableCellHighlight"/>
                                     </HBox>
 
                                     <!-- Hedef Şirket Tanımı (Salt Okunur) -->
@@ -308,19 +331,19 @@
                                     <!-- Müşteri Tanımı (Salt Okunur) -->
                                     <Text text="{uploadView>MusteriTanim}" maxLines="2"/>
 
-                                    <!-- Satış Org (Zorunlu) -->
+                                    <!-- Satış Org (Zorunlu — SD oluştuysa kilitli) -->
                                     <HBox>
-                                        <Text text="{uploadView>SatisOrg}" visible="{= !${uploadView>/editMode} || ${uploadView>_isCompleted} }"/>
-                                        <Input value="{uploadView>SatisOrg}" maxLength="4" showValueHelp="true" valueHelpRequest=".onValueHelpRequest" app:vhType="SalesOrganization" valueState="{= ${uploadView>SatisOrg} ? 'None' : 'Error' }" visible="{= ${uploadView>/editMode} &amp;&amp; !${uploadView>_isCompleted} }" width="5.5rem" class="editableCellHighlight"/>
+                                        <Text text="{uploadView>SatisOrg}" visible="{= !${uploadView>/editMode} || ${uploadView>_isCompleted} || ${uploadView>_sdLocked} }"/>
+                                        <Input value="{uploadView>SatisOrg}" maxLength="4" showValueHelp="true" valueHelpRequest=".onValueHelpRequest" app:vhType="SalesOrganization" valueState="{= ${uploadView>SatisOrg} ? 'None' : 'Error' }" visible="{= ${uploadView>/editMode} &amp;&amp; !${uploadView>_isCompleted} &amp;&amp; !${uploadView>_sdLocked} }" width="5.5rem" class="editableCellHighlight"/>
                                     </HBox>
 
                                     <!-- Satış Org. Tanımı (Salt Okunur) -->
                                     <Text text="{uploadView>SatisOrgTanim}" maxLines="2"/>
 
-                                    <!-- Dağıtım Kanalı (Zorunlu) -->
+                                    <!-- Dağıtım Kanalı (Zorunlu — SD oluştuysa kilitli) -->
                                     <HBox>
-                                        <Text text="{uploadView>DagitimKanali}" visible="{= !${uploadView>/editMode} || ${uploadView>_isCompleted} }"/>
-                                        <Input value="{uploadView>DagitimKanali}" maxLength="2" showValueHelp="true" valueHelpRequest=".onValueHelpRequest" app:vhType="DistributionChannel" valueState="{= ${uploadView>DagitimKanali} ? 'None' : 'Error' }" visible="{= ${uploadView>/editMode} &amp;&amp; !${uploadView>_isCompleted} }" width="5rem" class="editableCellHighlight"/>
+                                        <Text text="{uploadView>DagitimKanali}" visible="{= !${uploadView>/editMode} || ${uploadView>_isCompleted} || ${uploadView>_sdLocked} }"/>
+                                        <Input value="{uploadView>DagitimKanali}" maxLength="2" showValueHelp="true" valueHelpRequest=".onValueHelpRequest" app:vhType="DistributionChannel" valueState="{= ${uploadView>DagitimKanali} ? 'None' : 'Error' }" visible="{= ${uploadView>/editMode} &amp;&amp; !${uploadView>_isCompleted} &amp;&amp; !${uploadView>_sdLocked} }" width="5rem" class="editableCellHighlight"/>
                                     </HBox>
 
                                     <!-- Dağıtım Kanalı Tanımı (Salt Okunur) -->
@@ -332,38 +355,38 @@
                                     <!-- Satış Belge Türü Tanımı (Sabit Grupiçi Faturalaşma — salt-okunur) -->
                                     <Text text="{uploadView>SatisBelgeTuruTanim}" maxLines="2"/>
 
-                                    <!-- Kayıt Tarihi (Zorunlu) -->
+                                    <!-- Kayıt Tarihi (Zorunlu — SD oluştuysa kilitli) -->
                                     <HBox>
-                                        <Text text="{path: 'uploadView>KayitTarihi', formatter: '.formatter.formatDisplayDate'}" visible="{= !${uploadView>/editMode} || ${uploadView>_isCompleted} }"/>
+                                        <Text text="{path: 'uploadView>KayitTarihi', formatter: '.formatter.formatDisplayDate'}" visible="{= !${uploadView>/editMode} || ${uploadView>_isCompleted} || ${uploadView>_sdLocked} }"/>
                                         <DatePicker
                                             value="{uploadView>KayitTarihi}"
                                             valueFormat="yyyy-MM-dd"
                                             displayFormat="dd.MM.yyyy"
                                             valueState="{= ${uploadView>KayitTarihi} ? 'None' : 'Error' }"
-                                            visible="{= ${uploadView>/editMode} &amp;&amp; !${uploadView>_isCompleted} }"
+                                            visible="{= ${uploadView>/editMode} &amp;&amp; !${uploadView>_isCompleted} &amp;&amp; !${uploadView>_sdLocked} }"
                                             width="7.5rem"
                                             class="editableCellHighlight"/>
                                     </HBox>
 
-                                    <!-- Malzeme (Zorunlu) -->
+                                    <!-- Malzeme (Zorunlu — SD oluştuysa kilitli) -->
                                     <HBox>
-                                        <Text text="{uploadView>Malzeme}" visible="{= !${uploadView>/editMode} || ${uploadView>_isCompleted} }"/>
-                                        <Input value="{uploadView>Malzeme}" maxLength="40" showValueHelp="true" valueHelpRequest=".onValueHelpRequest" app:vhType="Material" valueState="{= ${uploadView>Malzeme} ? 'None' : 'Error' }" visible="{= ${uploadView>/editMode} &amp;&amp; !${uploadView>_isCompleted} }" width="7.5rem" class="editableCellHighlight"/>
+                                        <Text text="{uploadView>Malzeme}" visible="{= !${uploadView>/editMode} || ${uploadView>_isCompleted} || ${uploadView>_sdLocked} }"/>
+                                        <Input value="{uploadView>Malzeme}" maxLength="40" showValueHelp="true" valueHelpRequest=".onValueHelpRequest" app:vhType="Material" valueState="{= ${uploadView>Malzeme} ? 'None' : 'Error' }" visible="{= ${uploadView>/editMode} &amp;&amp; !${uploadView>_isCompleted} &amp;&amp; !${uploadView>_sdLocked} }" width="7.5rem" class="editableCellHighlight"/>
                                     </HBox>
 
                                     <!-- Malzeme Tanımı (Salt Okunur) -->
                                     <Text text="{uploadView>MalzemeTanim}" maxLines="2"/>
 
-                                    <!-- Miktar (Zorunlu, > 0) -->
+                                    <!-- Miktar (Zorunlu, > 0 — SD oluştuysa kilitli) -->
                                     <HBox justifyContent="End" width="100%">
-                                        <Text text="{uploadView>Miktar}" visible="{= !${uploadView>/editMode} || ${uploadView>_isCompleted} }"/>
-                                        <Input value="{uploadView>Miktar}" type="Number" valueState="{= Number(${uploadView>Miktar}) > 0 ? 'None' : 'Error' }" visible="{= ${uploadView>/editMode} &amp;&amp; !${uploadView>_isCompleted} }" width="5rem" class="editableCellHighlight"/>
+                                        <Text text="{uploadView>Miktar}" visible="{= !${uploadView>/editMode} || ${uploadView>_isCompleted} || ${uploadView>_sdLocked} }"/>
+                                        <Input value="{uploadView>Miktar}" type="Number" valueState="{= Number(${uploadView>Miktar}) > 0 ? 'None' : 'Error' }" visible="{= ${uploadView>/editMode} &amp;&amp; !${uploadView>_isCompleted} &amp;&amp; !${uploadView>_sdLocked} }" width="5rem" class="editableCellHighlight"/>
                                     </HBox>
 
-                                    <!-- Satış Vergi Sınıfı (Zorunlu + F4 TTX1) -->
+                                    <!-- Satış Vergi Sınıfı (Zorunlu + F4 TTX1 — SD oluştuysa kilitli) -->
                                     <HBox>
-                                        <Text text="{uploadView>SatisVergiSinifi}" visible="{= !${uploadView>/editMode} || ${uploadView>_isCompleted} }"/>
-                                        <Input value="{uploadView>SatisVergiSinifi}" maxLength="4" showValueHelp="true" valueHelpRequest=".onValueHelpRequest" app:vhType="SalesTaxClass" valueState="{= ${uploadView>SatisVergiSinifi} ? 'None' : 'Error' }" visible="{= ${uploadView>/editMode} &amp;&amp; !${uploadView>_isCompleted} }" width="5.5rem" class="editableCellHighlight"/>
+                                        <Text text="{uploadView>SatisVergiSinifi}" visible="{= !${uploadView>/editMode} || ${uploadView>_isCompleted} || ${uploadView>_sdLocked} }"/>
+                                        <Input value="{uploadView>SatisVergiSinifi}" maxLength="4" showValueHelp="true" valueHelpRequest=".onValueHelpRequest" app:vhType="SalesTaxClass" valueState="{= ${uploadView>SatisVergiSinifi} ? 'None' : 'Error' }" visible="{= ${uploadView>/editMode} &amp;&amp; !${uploadView>_isCompleted} &amp;&amp; !${uploadView>_sdLocked} }" width="5.5rem" class="editableCellHighlight"/>
                                     </HBox>
 
                                     <!-- Satınalma Masraf Yeri (PYP doluysa edite kapalı; PYP boşsa zorunlu) -->
@@ -378,34 +401,34 @@
                                         <Input value="{uploadView>SatinalmaPyp}" valueLiveUpdate="true" maxLength="24" showValueHelp="true" valueHelpRequest=".onValueHelpRequest" app:vhType="WbsElement" enabled="{= !${uploadView>SatinalmaMasrafYeri} || !!${uploadView>SatinalmaPyp} }" valueState="{= (${uploadView>SatinalmaMasrafYeri} || ${uploadView>SatinalmaPyp} || ${uploadView>Pyp}) ? 'None' : 'Error' }" visible="{= ${uploadView>/editMode} &amp;&amp; !${uploadView>_isCompleted} }" width="7.5rem" class="editableCellHighlight"/>
                                     </HBox>
 
-                                    <!-- Satış Kâr Merkezi (Opsiyonel) -->
+                                    <!-- Satış Kâr Merkezi (Opsiyonel — SD oluştuysa kilitli) -->
                                     <HBox>
-                                        <Text text="{uploadView>SatisKarMerkezi}" visible="{= !${uploadView>/editMode} || ${uploadView>_isCompleted} }"/>
-                                        <Input value="{uploadView>SatisKarMerkezi}" maxLength="10" showValueHelp="true" valueHelpRequest=".onValueHelpRequest" app:vhType="ProfitCenter" visible="{= ${uploadView>/editMode} &amp;&amp; !${uploadView>_isCompleted} }" width="7.5rem" class="editableCellHighlight"/>
+                                        <Text text="{uploadView>SatisKarMerkezi}" visible="{= !${uploadView>/editMode} || ${uploadView>_isCompleted} || ${uploadView>_sdLocked} }"/>
+                                        <Input value="{uploadView>SatisKarMerkezi}" maxLength="10" showValueHelp="true" valueHelpRequest=".onValueHelpRequest" app:vhType="ProfitCenter" visible="{= ${uploadView>/editMode} &amp;&amp; !${uploadView>_isCompleted} &amp;&amp; !${uploadView>_sdLocked} }" width="7.5rem" class="editableCellHighlight"/>
                                     </HBox>
 
-                                    <!-- Defterikebir Hesabı (Opsiyonel) -->
+                                    <!-- Defterikebir Hesabı (Opsiyonel — SAS oluşana kadar düzenlenebilir) -->
                                     <HBox>
                                         <Text text="{uploadView>DefterikebirHesabi}" visible="{= !${uploadView>/editMode} || ${uploadView>_isCompleted} }"/>
                                         <Input value="{uploadView>DefterikebirHesabi}" maxLength="10" showValueHelp="true" valueHelpRequest=".onValueHelpRequest" app:vhType="GLAccount" visible="{= ${uploadView>/editMode} &amp;&amp; !${uploadView>_isCompleted} }" width="7.5rem" class="editableCellHighlight"/>
                                     </HBox>
 
-                                    <!-- Tutar (Zorunlu, > 0) -->
+                                    <!-- Tutar (Zorunlu, > 0 — SD oluştuysa kilitli) -->
                                     <HBox justifyContent="End" width="100%">
-                                        <Text text="{uploadView>Tutar}" visible="{= !${uploadView>/editMode} || ${uploadView>_isCompleted} }"/>
-                                        <Input value="{uploadView>Tutar}" type="Number" valueState="{= Number(${uploadView>Tutar}) > 0 ? 'None' : 'Error' }" visible="{= ${uploadView>/editMode} &amp;&amp; !${uploadView>_isCompleted} }" width="6.5rem" class="editableCellHighlight"/>
+                                        <Text text="{uploadView>Tutar}" visible="{= !${uploadView>/editMode} || ${uploadView>_isCompleted} || ${uploadView>_sdLocked} }"/>
+                                        <Input value="{uploadView>Tutar}" type="Number" valueState="{= Number(${uploadView>Tutar}) > 0 ? 'None' : 'Error' }" visible="{= ${uploadView>/editMode} &amp;&amp; !${uploadView>_isCompleted} &amp;&amp; !${uploadView>_sdLocked} }" width="6.5rem" class="editableCellHighlight"/>
                                     </HBox>
 
-                                    <!-- Para Birimi (Zorunlu) -->
+                                    <!-- Para Birimi (Zorunlu — SD oluştuysa kilitli) -->
                                     <HBox>
-                                        <Text text="{uploadView>ParaBirimi}" visible="{= !${uploadView>/editMode} || ${uploadView>_isCompleted} }"/>
-                                        <Input value="{uploadView>ParaBirimi}" maxLength="5" showValueHelp="true" valueHelpRequest=".onValueHelpRequest" app:vhType="Currency" valueState="{= ${uploadView>ParaBirimi} ? 'None' : 'Error' }" visible="{= ${uploadView>/editMode} &amp;&amp; !${uploadView>_isCompleted} }" width="4.8rem" class="editableCellHighlight"/>
+                                        <Text text="{uploadView>ParaBirimi}" visible="{= !${uploadView>/editMode} || ${uploadView>_isCompleted} || ${uploadView>_sdLocked} }"/>
+                                        <Input value="{uploadView>ParaBirimi}" maxLength="5" showValueHelp="true" valueHelpRequest=".onValueHelpRequest" app:vhType="Currency" valueState="{= ${uploadView>ParaBirimi} ? 'None' : 'Error' }" visible="{= ${uploadView>/editMode} &amp;&amp; !${uploadView>_isCompleted} &amp;&amp; !${uploadView>_sdLocked} }" width="4.8rem" class="editableCellHighlight"/>
                                     </HBox>
 
-                                    <!-- PYP Satış (Masraf Yeri boşsa zorunlu; doluysa Masraf Yeri edite kapanır) -->
+                                    <!-- PYP Satış (Masraf Yeri boşsa zorunlu — SD oluştuysa kilitli) -->
                                     <HBox>
-                                        <Text text="{uploadView>Pyp}" visible="{= !${uploadView>/editMode} || ${uploadView>_isCompleted} }"/>
-                                        <Input value="{uploadView>Pyp}" valueLiveUpdate="true" maxLength="24" showValueHelp="true" valueHelpRequest=".onValueHelpRequest" app:vhType="WbsElement" valueState="{= (${uploadView>SatinalmaMasrafYeri} || ${uploadView>SatinalmaPyp} || ${uploadView>Pyp}) ? 'None' : 'Error' }" visible="{= ${uploadView>/editMode} &amp;&amp; !${uploadView>_isCompleted} }" width="7.5rem" class="editableCellHighlight"/>
+                                        <Text text="{uploadView>Pyp}" visible="{= !${uploadView>/editMode} || ${uploadView>_isCompleted} || ${uploadView>_sdLocked} }"/>
+                                        <Input value="{uploadView>Pyp}" valueLiveUpdate="true" maxLength="24" showValueHelp="true" valueHelpRequest=".onValueHelpRequest" app:vhType="WbsElement" valueState="{= (${uploadView>SatinalmaMasrafYeri} || ${uploadView>SatinalmaPyp} || ${uploadView>Pyp}) ? 'None' : 'Error' }" visible="{= ${uploadView>/editMode} &amp;&amp; !${uploadView>_isCompleted} &amp;&amp; !${uploadView>_sdLocked} }" width="7.5rem" class="editableCellHighlight"/>
                                     </HBox>
 
                                     <!-- Sonuç Belgeleri -->

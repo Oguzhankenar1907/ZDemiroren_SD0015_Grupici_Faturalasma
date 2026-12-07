@@ -3,13 +3,14 @@ sap.ui.define([
     "sap/ui/model/json/JSONModel",
     "sap/ui/model/Filter",
     "sap/ui/model/FilterOperator",
+    "sap/ui/model/Sorter",
     "sap/m/MessageBox",
     "sap/m/MessageToast",
     "sap/ui/core/BusyIndicator",
     "com/demiroren/golive/zsd0015grupicifatura/util/ExcelHelper",
     "com/demiroren/golive/zsd0015grupicifatura/util/Formatters",
     "com/demiroren/golive/zsd0015grupicifatura/util/ErrorTranslator"
-], (Controller, JSONModel, Filter, FilterOperator, MessageBox, MessageToast, BusyIndicator, ExcelHelper, Formatters, ErrorTranslator) => {
+], (Controller, JSONModel, Filter, FilterOperator, Sorter, MessageBox, MessageToast, BusyIndicator, ExcelHelper, Formatters, ErrorTranslator) => {
     "use strict";
 
     const ACTION_NAMESPACE = "com.sap.gateway.srvd.zui_sd0015_log_o4.v0001.";
@@ -63,6 +64,25 @@ sap.ui.define([
             this._aEditBackup = null;
             this._mSavedContexts = new Map();
             this._mDescCache = new Map();
+            this._oLoadedFailedBinding = null;
+
+            const oRouter = this.getOwnerComponent().getRouter();
+            if (oRouter) {
+                ["RouteUpload", "RouteUploadExplicit"].forEach((sRouteName) => {
+                    const oRoute = oRouter.getRoute(sRouteName);
+                    if (oRoute) {
+                        oRoute.attachPatternMatched(this._onUploadRouteMatched, this);
+                    }
+                });
+            }
+
+            setTimeout(() => {
+                this._refreshFailedGroupCount();
+            }, 0);
+        },
+
+        _onUploadRouteMatched() {
+            this._refreshFailedGroupCount();
         },
 
         _getText(sKey, aArgs) {
@@ -87,7 +107,8 @@ sap.ui.define([
                 editMode: false,
                 isProcessing: false,
                 hasProcessed: false,
-                canSave: false
+                canSave: false,
+                failedGroupCount: 0
             };
         },
 
@@ -271,9 +292,14 @@ sap.ui.define([
                     await this._enrichRowDescriptions(oParsed.rows);
 
                     const oViewModel = this.getView().getModel("uploadView");
+                    const iFailedCount = oViewModel.getProperty("/failedGroupCount") || 0;
                     const sErrorSummary = oParsed.errors.length > 0
                         ? `${this._getText("statusValidationError")} (${oParsed.errors.length}): ${oParsed.errors.slice(0, 3).join(" | ")}${oParsed.errors.length > 3 ? " ..." : ""}`
                         : "";
+
+                    oParsed.rows.forEach((oRow) => {
+                        oRow._sdLocked = false;
+                    });
 
                     oViewModel.setData({
                         fileName: oFile.name,
@@ -287,11 +313,13 @@ sap.ui.define([
                         editMode: false,
                         isProcessing: false,
                         hasProcessed: false,
-                        canSave: oParsed.rows.length > 0 && oParsed.errors.length === 0
+                        canSave: oParsed.rows.length > 0 && oParsed.errors.length === 0,
+                        failedGroupCount: iFailedCount
                     });
 
                     this._aEditBackup = null;
                     this._mSavedContexts = new Map();
+                    this._oLoadedFailedBinding = null;
 
                     if (oParsed.errors.length > 0) {
                         MessageBox.warning(this._getText("msgUploadValidationWarn", [oParsed.errors.length]));
@@ -476,15 +504,23 @@ sap.ui.define([
 
         async _syncEditedRowToContext(oCtx, oRow) {
             const oPayload = this._buildRowPayload(oRow, oRow.UploadId || "");
-            const aEditableKeys = [
-                "KaynakSirket", "SatinalmaGrubu", "HedefSirket", "SatisOrg",
-                "DagitimKanali", "KayitTarihi", "Malzeme",
-                "Miktar", "SatisVergiSinifi", "SatinalmaMasrafYeri", "SatinalmaPyp",
-                "SatisKarMerkezi", "DefterikebirHesabi", "Tutar", "ParaBirimi", "Pyp"
-            ];
+            const aEditableKeys = oRow._sdLocked
+                ? ["SatinalmaGrubu", "SatinalmaMasrafYeri", "SatinalmaPyp", "DefterikebirHesabi"]
+                : [
+                    "KaynakSirket", "SatinalmaGrubu", "HedefSirket", "SatisOrg",
+                    "DagitimKanali", "KayitTarihi", "Malzeme",
+                    "Miktar", "SatisVergiSinifi", "SatinalmaMasrafYeri", "SatinalmaPyp",
+                    "SatisKarMerkezi", "DefterikebirHesabi", "Tutar", "ParaBirimi", "Pyp"
+                ];
             for (const sKey of aEditableKeys) {
-                if (oCtx.getProperty(sKey) !== oPayload[sKey]) {
-                    await oCtx.setProperty(sKey, oPayload[sKey]);
+                const vCurrent = oCtx.getProperty(sKey);
+                const vNext = oPayload[sKey];
+                if (sKey === "Miktar" || sKey === "Tutar") {
+                    if (Number(vCurrent || 0) !== Number(vNext || 0)) {
+                        await oCtx.setProperty(sKey, vNext);
+                    }
+                } else if (String(vCurrent ?? "") !== String(vNext ?? "")) {
+                    await oCtx.setProperty(sKey, vNext);
                 }
             }
         },
@@ -566,6 +602,7 @@ sap.ui.define([
                 aRows[iRowIdx].MmStatus = oRes.MmStatus || "HATA";
                 aRows[iRowIdx].MmMessage = oRes.MmMessage || "";
                 aRows[iRowIdx]._isCompleted = bCompleted;
+                aRows[iRowIdx]._sdLocked = aRows[iRowIdx].SdStatus === "BAŞARILI" && Boolean(aRows[iRowIdx].SatisBelgesi);
             });
         },
 
@@ -612,7 +649,7 @@ sap.ui.define([
                 const oBinding = oODataModel.bindList(
                     "/LogReport",
                     null,
-                    null,
+                    [new Sorter("LocalCreatedAt", true)],
                     null,
                     {
                         $select: "GrupId",
@@ -694,6 +731,7 @@ sap.ui.define([
             } finally {
                 oViewModel.setProperty("/isProcessing", false);
                 BusyIndicator.hide();
+                this._refreshFailedGroupCount();
             }
         },
 
@@ -750,17 +788,481 @@ sap.ui.define([
             }
         },
 
+        /* =========================================================== */
+        /* Hatalı Kayıtlar (Seçim Pop-Up'ı & Ekrana Geri Yükleme)      */
+        /* =========================================================== */
+
+        _buildFailedFilter() {
+            const oStartOfToday = new Date();
+            oStartOfToday.setHours(0, 0, 0, 0);
+            const oEndOfToday = new Date();
+            oEndOfToday.setHours(23, 59, 59, 0);
+
+            const sFromIso = oStartOfToday.toISOString().replace(/\.\d{3}Z$/, "Z");
+            const sToIso = oEndOfToday.toISOString().replace(/\.\d{3}Z$/, "Z");
+
+            return new Filter({
+                filters: [
+                    new Filter({
+                        filters: [
+                            new Filter("SdStatus", FilterOperator.EQ, "HATA"),
+                            new Filter("MmStatus", FilterOperator.EQ, "HATA")
+                        ],
+                        and: false
+                    }),
+                    new Filter("LocalCreatedAt", FilterOperator.GE, sFromIso),
+                    new Filter("LocalCreatedAt", FilterOperator.LE, sToIso)
+                ],
+                and: true
+            });
+        },
+
+        async _fetchFailedGroups() {
+            const oODataModel = this.getView().getModel();
+            if (!oODataModel) {
+                return [];
+            }
+
+            const oBinding = oODataModel.bindList(
+                "/LogReport",
+                null,
+                [new Sorter("LocalCreatedAt", true)],
+                [this._buildFailedFilter()],
+                {
+                    $select: "LogUuid,UploadId,FileHash,GrupId,KalemNo,SiraNo,KayitTarihi,KaynakSirket,HedefSirket,Malzeme,Tutar,ParaBirimi,SatisBelgesi,SatisFaturasi,SatisMuhasebeBelgesi,SatinalmaBelgesi,SatinalmaFaturasi,SatinalmaMuhBelgesi,SdStatus,SdMessage,MmStatus,MmMessage",
+                    $$ownRequest: true
+                }
+            );
+
+            const aContexts = await oBinding.requestContexts(0, 500);
+            const oGroupMap = new Map();
+
+            aContexts.forEach((oCtx) => {
+                const oObj = oCtx && oCtx.getObject ? oCtx.getObject() : null;
+                if (!oObj) {
+                    return;
+                }
+                const sGrupId = String(oObj.GrupId || oObj.SiraNo || "-").trim();
+                const sUploadId = String(oObj.UploadId || "").trim();
+                const sGroupKey = `${sUploadId || oObj.LogUuid}#${sGrupId}`;
+                const bRowHasSapDoc = Boolean(
+                    oObj.SatisBelgesi ||
+                    oObj.SatisFaturasi ||
+                    oObj.SatisMuhasebeBelgesi ||
+                    oObj.SatinalmaBelgesi ||
+                    oObj.SatinalmaFaturasi ||
+                    oObj.SatinalmaMuhBelgesi
+                );
+
+                if (!oGroupMap.has(sGroupKey)) {
+                    const sRawErr = oObj.MmStatus === "HATA" && oObj.MmMessage
+                        ? oObj.MmMessage
+                        : (oObj.SdMessage || oObj.MmMessage || "");
+                    oGroupMap.set(sGroupKey, {
+                        groupKey: sGroupKey,
+                        uploadId: sUploadId,
+                        fileHash: String(oObj.FileHash || "").trim(),
+                        grupId: sGrupId,
+                        logUuids: [oObj.LogUuid],
+                        itemCount: 1,
+                        kayitTarihi: oObj.KayitTarihi || "",
+                        kaynakSirket: oObj.KaynakSirket || "",
+                        hedefSirket: oObj.HedefSirket || "",
+                        materials: oObj.Malzeme ? [oObj.Malzeme] : [],
+                        satisBelgesi: oObj.SatisBelgesi || "",
+                        hasAnySapDoc: bRowHasSapDoc,
+                        sdStatus: oObj.SdStatus || "",
+                        mmStatus: oObj.MmStatus || "",
+                        errorMessage: sRawErr
+                    });
+                } else {
+                    const oEntry = oGroupMap.get(sGroupKey);
+                    oEntry.itemCount++;
+                    if (oObj.LogUuid) {
+                        oEntry.logUuids.push(oObj.LogUuid);
+                    }
+                    if (oObj.Malzeme && !oEntry.materials.includes(oObj.Malzeme)) {
+                        oEntry.materials.push(oObj.Malzeme);
+                    }
+                    if (!oEntry.satisBelgesi && oObj.SatisBelgesi) {
+                        oEntry.satisBelgesi = oObj.SatisBelgesi;
+                    }
+                    if (bRowHasSapDoc) {
+                        oEntry.hasAnySapDoc = true;
+                    }
+                }
+            });
+
+            return Array.from(oGroupMap.values()).map((oEntry) => Object.assign(oEntry, {
+                malzemeSummary: oEntry.materials.slice(0, 3).join(", ") + (oEntry.materials.length > 3 ? " ..." : "")
+            }));
+        },
+
+        async _refreshFailedGroupCount() {
+            const oViewModel = this.getView().getModel("uploadView");
+            if (!oViewModel) {
+                return;
+            }
+            try {
+                const aGroups = await this._fetchFailedGroups();
+                oViewModel.setProperty("/failedGroupCount", aGroups.length);
+            } catch {
+                // OData modeli henüz hazır değilse sessiz geç
+            }
+        },
+
+        async onOpenFailedRecordsDialog() {
+            if (!this._pFailedDialog) {
+                this._pFailedDialog = this.loadFragment({
+                    name: "com.demiroren.golive.zsd0015grupicifatura.view.fragment.FailedRecordsDialog"
+                });
+            }
+            this._oFailedDialog = await this._pFailedDialog;
+
+            let oFailedModel = this.getView().getModel("failedModel");
+            if (!oFailedModel) {
+                oFailedModel = new JSONModel({
+                    groups: [],
+                    filteredGroups: [],
+                    totalGroups: 0,
+                    hasSelection: false,
+                    canDeleteSelected: false,
+                    selectedGroup: null
+                });
+                this.getView().setModel(oFailedModel, "failedModel");
+            }
+
+            this._oFailedDialog.open();
+            await this.onRefreshFailedRecords();
+        },
+
+        async onRefreshFailedRecords() {
+            const oFailedModel = this.getView().getModel("failedModel");
+            if (!oFailedModel) {
+                return;
+            }
+            if (this._oFailedDialog) {
+                this._oFailedDialog.setBusy(true);
+            }
+            try {
+                const aGroups = await this._fetchFailedGroups();
+                oFailedModel.setData({
+                    groups: aGroups,
+                    filteredGroups: aGroups,
+                    totalGroups: aGroups.length,
+                    hasSelection: false,
+                    canDeleteSelected: false,
+                    selectedGroup: null
+                });
+                this.getView().getModel("uploadView").setProperty("/failedGroupCount", aGroups.length);
+
+                const oSearch = this.byId("failedSearchField");
+                if (oSearch) {
+                    oSearch.setValue("");
+                }
+                const oTable = this.byId("failedGroupsTable");
+                if (oTable) {
+                    oTable.removeSelections(true);
+                }
+            } catch (err) {
+                MessageBox.error(err.message || "Hatalı kayıtlar yüklenemedi.");
+            } finally {
+                if (this._oFailedDialog) {
+                    this._oFailedDialog.setBusy(false);
+                }
+            }
+        },
+
+        onFilterFailedGroups(oEvent) {
+            const sQuery = String(oEvent.getParameter("newValue") ?? oEvent.getParameter("query") ?? "").trim().toLowerCase();
+            const oFailedModel = this.getView().getModel("failedModel");
+            if (!oFailedModel) {
+                return;
+            }
+            const aAll = oFailedModel.getProperty("/groups") || [];
+            const aFiltered = !sQuery
+                ? aAll
+                : aAll.filter((g) => {
+                    const sHaystack = [
+                        g.grupId, g.kaynakSirket, g.hedefSirket,
+                        g.malzemeSummary, g.satisBelgesi,
+                        g.errorMessage, ErrorTranslator.formatShortMessage(g.errorMessage)
+                    ].join(" ").toLowerCase();
+                    return sHaystack.includes(sQuery);
+                });
+            oFailedModel.setProperty("/filteredGroups", aFiltered);
+            oFailedModel.setProperty("/hasSelection", false);
+            oFailedModel.setProperty("/canDeleteSelected", false);
+            oFailedModel.setProperty("/selectedGroup", null);
+            const oTable = this.byId("failedGroupsTable");
+            if (oTable) {
+                oTable.removeSelections(true);
+            }
+        },
+
+        onFailedGroupSelectionChange(oEvent) {
+            const oItem = oEvent.getParameter("listItem");
+            const oCtx = oItem && oItem.getBindingContext("failedModel");
+            const oSelected = oCtx ? oCtx.getObject() : null;
+            const oFailedModel = this.getView().getModel("failedModel");
+            if (oFailedModel) {
+                oFailedModel.setProperty("/selectedGroup", oSelected);
+                oFailedModel.setProperty("/hasSelection", Boolean(oSelected));
+                oFailedModel.setProperty("/canDeleteSelected", Boolean(oSelected && !oSelected.hasAnySapDoc));
+            }
+        },
+
+        onDeleteSelectedFailedGroup() {
+            const oFailedModel = this.getView().getModel("failedModel");
+            const oSelected = oFailedModel && oFailedModel.getProperty("/selectedGroup");
+            if (!oSelected) {
+                MessageBox.warning(this._getText("msgFailedSelectFirst"));
+                return;
+            }
+            if (oSelected.hasAnySapDoc) {
+                MessageBox.warning(this._getText("msgFailedDeleteBlocked"));
+                return;
+            }
+
+            MessageBox.confirm(
+                this._getText("msgFailedDeleteConfirm", [oSelected.grupId, oSelected.itemCount]),
+                {
+                    title: this._getText("btnDeleteFailedGroup"),
+                    actions: [MessageBox.Action.DELETE, MessageBox.Action.CANCEL],
+                    emphasizedAction: MessageBox.Action.DELETE,
+                    onClose: (sAction) => {
+                        if (sAction === MessageBox.Action.DELETE) {
+                            this._executeDeleteFailedGroup(oSelected);
+                        }
+                    }
+                }
+            );
+        },
+
+        async _executeDeleteFailedGroup(oSelected) {
+            const oODataModel = this.getView().getModel();
+            if (!oODataModel) {
+                return;
+            }
+
+            if (this._oFailedDialog) {
+                this._oFailedDialog.setBusy(true);
+            }
+            try {
+                const aFilters = [];
+                if (oSelected.uploadId && oSelected.grupId) {
+                    aFilters.push(new Filter("UploadId", FilterOperator.EQ, oSelected.uploadId));
+                    aFilters.push(new Filter("GrupId", FilterOperator.EQ, oSelected.grupId));
+                } else if (oSelected.logUuids && oSelected.logUuids.length > 0) {
+                    aFilters.push(new Filter({
+                        filters: oSelected.logUuids.map((sId) => new Filter("LogUuid", FilterOperator.EQ, sId)),
+                        and: false
+                    }));
+                }
+
+                const oBinding = oODataModel.bindList("/LogReport", null, null, aFilters);
+                const aContexts = await oBinding.requestContexts(0, 200);
+
+                // Güvenlik kontrolü: Canlı veride oluşmuş herhangi bir SAP belgesi varsa silmeyi engelle
+                const bHasDoc = aContexts.some((oCtx) => {
+                    const oObj = oCtx && oCtx.getObject ? oCtx.getObject() : {};
+                    return Boolean(
+                        oObj.SatisBelgesi || oObj.SatisFaturasi || oObj.SatisMuhasebeBelgesi ||
+                        oObj.SatinalmaBelgesi || oObj.SatinalmaFaturasi || oObj.SatinalmaMuhBelgesi
+                    );
+                });
+                if (bHasDoc) {
+                    MessageBox.warning(this._getText("msgFailedDeleteBlocked"));
+                    return;
+                }
+
+                for (const oCtx of aContexts) {
+                    await oCtx.delete();
+                }
+
+                // Silinen grup şu an Ekran 1'de yüklüyse ekranı temizle
+                const oViewModel = this.getView().getModel("uploadView");
+                if (oViewModel && oViewModel.getProperty("/uploadId") === oSelected.uploadId) {
+                    const aCurRows = oViewModel.getProperty("/rows") || [];
+                    if (aCurRows.some((r) => String(r.GrupId) === String(oSelected.grupId))) {
+                        const oInitial = this._createInitialState();
+                        oViewModel.setData(oInitial);
+                        this._aEditBackup = null;
+                        this._mSavedContexts = new Map();
+                        this._oLoadedFailedBinding = null;
+                    }
+                }
+
+                MessageToast.show(this._getText("msgFailedDeleteSuccess", [oSelected.grupId]));
+                await this.onRefreshFailedRecords();
+            } catch (err) {
+                MessageBox.error(err.message || "Hatalı kayıt silinemedi.");
+            } finally {
+                if (this._oFailedDialog) {
+                    this._oFailedDialog.setBusy(false);
+                }
+            }
+        },
+
+        onCloseFailedDialog() {
+            if (this._oFailedDialog) {
+                this._oFailedDialog.close();
+            }
+        },
+
+        async onLoadSelectedFailedGroup() {
+            const oFailedModel = this.getView().getModel("failedModel");
+            const oSelected = oFailedModel && oFailedModel.getProperty("/selectedGroup");
+            if (!oSelected) {
+                MessageBox.warning(this._getText("msgFailedSelectFirst"));
+                return;
+            }
+
+            const oODataModel = this.getView().getModel();
+            if (!oODataModel) {
+                return;
+            }
+
+            this.onCloseFailedDialog();
+            BusyIndicator.show(0);
+
+            try {
+                const aFilters = [];
+                if (oSelected.uploadId && oSelected.grupId) {
+                    aFilters.push(new Filter("UploadId", FilterOperator.EQ, oSelected.uploadId));
+                    aFilters.push(new Filter("GrupId", FilterOperator.EQ, oSelected.grupId));
+                } else if (oSelected.logUuids && oSelected.logUuids.length > 0) {
+                    aFilters.push(new Filter({
+                        filters: oSelected.logUuids.map((sId) => new Filter("LogUuid", FilterOperator.EQ, sId)),
+                        and: false
+                    }));
+                }
+
+                const oBinding = oODataModel.bindList(
+                    "/LogReport",
+                    null,
+                    [new Sorter("KalemNo", false)],
+                    aFilters
+                );
+                const aContexts = await oBinding.requestContexts(0, 200);
+                if (!aContexts || aContexts.length === 0) {
+                    MessageBox.warning(this._getText("failedNoData"));
+                    return;
+                }
+
+                this._oLoadedFailedBinding = oBinding;
+                this._mSavedContexts = new Map();
+                this._aEditBackup = null;
+
+                const aRows = aContexts.map((oCtx, iIdx) => {
+                    this._mSavedContexts.set(iIdx, oCtx);
+                    const oObj = oCtx.getObject() || {};
+                    const bCompleted = oObj.SdStatus === "BAŞARILI" && oObj.MmStatus === "BAŞARILI";
+                    const bSdLocked = oObj.SdStatus === "BAŞARILI" && Boolean(oObj.SatisBelgesi);
+                    return {
+                        LogUuid: oObj.LogUuid || "",
+                        UploadId: oObj.UploadId || oSelected.uploadId || "",
+                        GrupId: String(oObj.GrupId || oSelected.grupId || ""),
+                        KalemNo: String(oObj.KalemNo || (iIdx + 1)),
+                        KaynakSirket: String(oObj.KaynakSirket || "").trim(),
+                        KaynakSirketTanim: oObj.KaynakSirketTanim || "",
+                        KaynakUy: String(oObj.KaynakUy || oObj.KaynakSirket || "").trim(),
+                        Tedarikci: oObj.Tedarikci || "",
+                        SatinalmaGrubu: String(oObj.SatinalmaGrubu || "").trim(),
+                        HedefSirket: String(oObj.HedefSirket || "").trim(),
+                        HedefSirketTanim: oObj.HedefSirketTanim || "",
+                        HedefUy: String(oObj.HedefUy || oObj.HedefSirket || "").trim(),
+                        Musteri: oObj.Musteri || "",
+                        MusteriTanim: oObj.MusteriTanim || "",
+                        SatisOrg: String(oObj.SatisOrg || "").trim(),
+                        SatisOrgTanim: oObj.SatisOrgTanim || "",
+                        DagitimKanali: String(oObj.DagitimKanali || "").trim(),
+                        DagitimKanaliTanim: oObj.DagitimKanaliTanim || "",
+                        SatisBelgeTuru: "ZGRP",
+                        SatisBelgeTuruTanim: oObj.SatisBelgeTuruTanim || "Grupiçi Faturalaşma",
+                        KayitTarihi: oObj.KayitTarihi ? String(oObj.KayitTarihi).slice(0, 10) : "",
+                        Malzeme: String(oObj.Malzeme || "").trim(),
+                        MalzemeTanim: oObj.MalzemeTanim || "",
+                        Miktar: String(Number(oObj.Miktar || 0)),
+                        SatisVergiSinifi: String(oObj.SatisVergiSinifi || "").trim(),
+                        SatinalmaMasrafYeri: String(oObj.SatinalmaMasrafYeri || "").trim(),
+                        SatinalmaPyp: String(oObj.SatinalmaPyp || "").trim(),
+                        SatisKarMerkezi: String(oObj.SatisKarMerkezi || "").trim(),
+                        DefterikebirHesabi: String(oObj.DefterikebirHesabi || "").trim(),
+                        Tutar: String(Number(oObj.Tutar || 0)),
+                        ParaBirimi: String(oObj.ParaBirimi || "TRY").trim(),
+                        Pyp: String(oObj.Pyp || "").trim(),
+                        SatisBelgesi: oObj.SatisBelgesi || "",
+                        SatisFaturasi: oObj.SatisFaturasi || "",
+                        SatisMuhasebeBelgesi: oObj.SatisMuhasebeBelgesi || "",
+                        EfaturaNo: oObj.EfaturaNo || "",
+                        SatinalmaBelgesi: oObj.SatinalmaBelgesi || "",
+                        SdStatus: oObj.SdStatus || "",
+                        SdMessage: oObj.SdMessage || "",
+                        MmStatus: oObj.MmStatus || "",
+                        MmMessage: oObj.MmMessage || "",
+                        _validationError: "",
+                        _isCompleted: bCompleted,
+                        _sdLocked: bSdLocked
+                    };
+                });
+
+                const aValErrors = this._validateRows(aRows);
+                const oViewModel = this.getView().getModel("uploadView");
+                const iFailedCount = oViewModel.getProperty("/failedGroupCount") || 0;
+                oViewModel.setData({
+                    fileName: `Hatalı Kayıt — Grup ${oSelected.grupId}`,
+                    fileHash: oSelected.fileHash || "",
+                    uploadId: oSelected.uploadId || aRows[0].UploadId || "",
+                    rows: aRows,
+                    totalRows: aRows.length,
+                    groupCount: 1,
+                    validationErrors: aValErrors,
+                    validationSummary: aValErrors.length > 0
+                        ? `${this._getText("statusValidationError")} (${aValErrors.length}): ${aValErrors.slice(0, 3).join(" | ")}${aValErrors.length > 3 ? " ..." : ""}`
+                        : "",
+                    editMode: false,
+                    isProcessing: false,
+                    hasProcessed: false,
+                    canSave: aRows.length > 0 && aValErrors.length === 0,
+                    failedGroupCount: iFailedCount
+                });
+
+                const oUploader = this.byId("v3FileUploader");
+                if (oUploader) {
+                    oUploader.clear();
+                }
+
+                const bAnySdLocked = aRows.some((r) => r._sdLocked);
+                MessageToast.show(
+                    bAnySdLocked
+                        ? this._getText("msgFailedGroupSdLockedHint", [oSelected.grupId])
+                        : this._getText("msgFailedGroupLoaded", [oSelected.grupId, aRows.length]),
+                    { duration: 5000 }
+                );
+            } catch (err) {
+                MessageBox.error(err.message || "Hatalı grup yüklenemedi.");
+            } finally {
+                BusyIndicator.hide();
+            }
+        },
+
         onClearList() {
             const oViewModel = this.getView().getModel("uploadView");
-            oViewModel.setData(this._createInitialState());
+            const iFailedCount = oViewModel.getProperty("/failedGroupCount") || 0;
+            const oInitial = this._createInitialState();
+            oInitial.failedGroupCount = iFailedCount;
+            oViewModel.setData(oInitial);
             this._aEditBackup = null;
             this._mSavedContexts = new Map();
+            this._oLoadedFailedBinding = null;
 
             const oUploader = this.byId("v3FileUploader");
             if (oUploader) {
                 oUploader.clear();
             }
             MessageToast.show(this._getText("msgListCleared"));
+            this._refreshFailedGroupCount();
         }
     });
 });

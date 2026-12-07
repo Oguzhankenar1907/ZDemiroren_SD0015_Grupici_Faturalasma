@@ -1,0 +1,115 @@
+<core:FragmentDefinition
+    xmlns="sap.m"
+    xmlns:core="sap.ui.core"
+    xmlns:app="http://schemas.sap.com/sapui5/extension/sap.ui.core.CustomData/1">
+    <Dialog
+        id="failedRecordsDialog"
+        class="modernDetailDialog"
+        contentWidth="68rem"
+        contentHeight="38rem"
+        resizable="true"
+        draggable="true">
+        <customHeader>
+            <Bar class="modernDialogHeaderBar">
+                <contentLeft>
+                    <HBox alignItems="Center" class="dialogHeaderTitleWrap">
+                        <core:Icon src="sap-icon://alert" size="1.1rem" color="#dc2626"/>
+                        <Title
+                            text="{i18n>failedDialogTitle} ({failedModel>/totalGroups})"
+                            titleStyle="H5"/>
+                    </HBox>
+                </contentLeft>
+                <contentRight>
+                    <SearchField
+                        id="failedSearchField"
+                        width="16rem"
+                        placeholder="{i18n>failedSearchPlaceholder}"
+                        liveChange=".onFilterFailedGroups"
+                        search=".onFilterFailedGroups"/>
+                    <Button
+                        icon="sap-icon://refresh"
+                        type="Transparent"
+                        tooltip="{i18n>btnRefresh}"
+                        press=".onRefreshFailedRecords"/>
+                </contentRight>
+            </Bar>
+        </customHeader>
+        <content>
+            <VBox class="detailDialogBody">
+                <MessageStrip
+                    text="{i18n>failedDialogInfo}"
+                    type="Warning"
+                    showIcon="true"
+                    class="detailStatusStrip"/>
+
+                <ScrollContainer
+                    width="100%"
+                    horizontal="true"
+                    vertical="false">
+                    <Table
+                        id="failedGroupsTable"
+                        items="{failedModel>/filteredGroups}"
+                        mode="SingleSelectLeft"
+                        selectionChange=".onFailedGroupSelectionChange"
+                        sticky="ColumnHeaders"
+                        noDataText="{i18n>failedNoData}">
+                        <columns>
+                            <Column width="5.5rem"><Text text="{i18n>colGrupId}"/></Column>
+                            <Column width="4.5rem" hAlign="Center"><Text text="{i18n>failedColItemCount}"/></Column>
+                            <Column width="7rem"><Text text="{i18n>colKayitTarihi}"/></Column>
+                            <Column width="8rem"><Text text="{i18n>failedColCompanies}"/></Column>
+                            <Column width="9rem"><Text text="{i18n>colMalzeme}"/></Column>
+                            <Column width="7.5rem"><Text text="{i18n>colSatisBelgesi}"/></Column>
+                            <Column width="7rem"><Text text="{i18n>detailLblSdStatus}"/></Column>
+                            <Column width="7rem"><Text text="{i18n>detailLblMmStatus}"/></Column>
+                            <Column width="18rem"><Text text="{i18n>failedColError}"/></Column>
+                        </columns>
+                        <items>
+                            <ColumnListItem vAlign="Middle" highlight="Error">
+                                <cells>
+                                    <Text text="{failedModel>grupId}" class="sapUiBoldText"/>
+                                    <Text text="{failedModel>itemCount}"/>
+                                    <Text text="{path: 'failedModel>kayitTarihi', formatter: '.formatter.formatDisplayDate'}"/>
+                                    <Text text="{failedModel>kaynakSirket} → {failedModel>hedefSirket}"/>
+                                    <Text text="{failedModel>malzemeSummary}" maxLines="2"/>
+                                    <Text text="{path: 'failedModel>satisBelgesi', formatter: '.formatter.formatDocNumber'}" class="sapUiBoldText"/>
+                                    <ObjectStatus
+                                        text="{path: 'failedModel>sdStatus', formatter: '.formatter.formatStatusText'}"
+                                        state="{path: 'failedModel>sdStatus', formatter: '.formatter.formatStatusState'}"
+                                        icon="{path: 'failedModel>sdStatus', formatter: '.formatter.formatStatusIcon'}"/>
+                                    <ObjectStatus
+                                        text="{path: 'failedModel>mmStatus', formatter: '.formatter.formatStatusText'}"
+                                        state="{path: 'failedModel>mmStatus', formatter: '.formatter.formatStatusState'}"
+                                        icon="{path: 'failedModel>mmStatus', formatter: '.formatter.formatStatusIcon'}"/>
+                                    <Link
+                                        text="{path: 'failedModel>errorMessage', formatter: '.formatter.formatErrorSummary'}"
+                                        app:rawMessage="{failedModel>errorMessage}"
+                                        press=".onShowMessage"
+                                        wrapping="true"/>
+                                </cells>
+                            </ColumnListItem>
+                        </items>
+                    </Table>
+                </ScrollContainer>
+            </VBox>
+        </content>
+        <buttons>
+            <Button
+                text="{i18n>btnLoadFailedGroup}"
+                icon="sap-icon://edit"
+                type="Emphasized"
+                enabled="{failedModel>/hasSelection}"
+                press=".onLoadSelectedFailedGroup"/>
+            <Button
+                text="{i18n>btnDeleteFailedGroup}"
+                icon="sap-icon://delete"
+                type="Reject"
+                enabled="{failedModel>/canDeleteSelected}"
+                tooltip="{i18n>failedDeleteTooltip}"
+                press=".onDeleteSelectedFailedGroup"/>
+            <Button
+                text="{i18n>btnClose}"
+                press=".onCloseFailedDialog"/>
+        </buttons>
+    </Dialog>
+</core:FragmentDefinition>
