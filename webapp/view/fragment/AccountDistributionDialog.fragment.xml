@@ -1,0 +1,181 @@
+<core:FragmentDefinition
+    xmlns="sap.m"
+    xmlns:core="sap.ui.core"
+    xmlns:app="http://schemas.sap.com/sapui5/extension/sap.ui.core.CustomData/1">
+    <Dialog
+        id="accountDistributionDialog"
+        title="{i18n>distDialogTitle} — Kalem {distDialogModel>/kalemDisplay} ({distDialogModel>/malzeme})"
+        icon="sap-icon://split"
+        contentWidth="66rem"
+        contentHeight="38rem"
+        resizable="true"
+        draggable="true">
+        <content>
+            <VBox class="sapUiSmallMargin">
+                <!-- Kalem Özet Bilgisi -->
+                <HBox wrap="Wrap" alignItems="Center" justifyContent="SpaceBetween" class="detailSummaryBox sapUiSmallMarginBottom">
+                    <VBox>
+                        <Text text="Kalem {distDialogModel>/kalemDisplay} • {distDialogModel>/malzeme} — {distDialogModel>/malzemeTanim}" class="detailProductTitle"/>
+                        <Text text="Net Tutar: {distDialogModel>/netTutarFormatted} {distDialogModel>/paraBirimi}" class="detailSubMeta"/>
+                    </VBox>
+                    <HBox alignItems="Center">
+                        <ObjectStatus
+                            text="Toplam Pay: %{distDialogModel>/sumPercentText}"
+                            state="{= ${distDialogModel>/isSumValid} ? 'Success' : 'Error' }"
+                            class="sapUiSmallMarginEnd"/>
+                        <ObjectStatus
+                            text="Toplam Tutar: {distDialogModel>/sumAmountText} / {distDialogModel>/netTutarFormatted} {distDialogModel>/paraBirimi}"
+                            state="{= ${distDialogModel>/isSumValid} ? 'Success' : 'Error' }"/>
+                    </HBox>
+                </HBox>
+
+                <!-- Özel Kural Bilgi Şeridi (70/30 veya 46.000 TRY Limit) -->
+                <MessageStrip
+                    visible="{= !!${distDialogModel>/ruleBanner} }"
+                    text="{distDialogModel>/ruleBanner}"
+                    type="Warning"
+                    showIcon="true"
+                    class="sapUiTinyMarginBottom"/>
+
+                <!-- Hata Şeridi -->
+                <MessageStrip
+                    visible="{= !!${distDialogModel>/errorText} }"
+                    text="{distDialogModel>/errorText}"
+                    type="Error"
+                    showIcon="true"
+                    class="sapUiTinyMarginBottom"/>
+
+                <!-- Dağıtım Aksiyon Toolbar'ı (Spec: Sil, Tutara Göre, Yüzdeye Göre, Satır Ekle) -->
+                <OverflowToolbar width="100%" class="sapUiTinyMarginBottom">
+                    <Button
+                        text="{i18n>distBtnAddRow}"
+                        icon="sap-icon://add"
+                        type="Emphasized"
+                        press=".onAddDistRow"/>
+                    <Button
+                        text="{i18n>distBtnDeleteRows}"
+                        icon="sap-icon://delete"
+                        type="Reject"
+                        press=".onDeleteDistRows"/>
+                    <ToolbarSeparator/>
+                    <Button
+                        text="{i18n>distBtnByAmount}"
+                        icon="sap-icon://money-bills"
+                        type="{= ${distDialogModel>/mode} === 'TUTAR' ? 'Emphasized' : 'Default' }"
+                        press=".onSelectDistModeTutar"/>
+                    <Button
+                        text="{i18n>distBtnByPercent}"
+                        icon="sap-icon://pie-chart"
+                        type="{= ${distDialogModel>/mode} === 'YUZDE' ? 'Emphasized' : 'Default' }"
+                        press=".onSelectDistModeYuzde"/>
+                    <ToolbarSpacer/>
+                    <Button
+                        text="{i18n>distBtnResetSingle}"
+                        icon="sap-icon://undo"
+                        type="Transparent"
+                        press=".onResetToSingleDist"/>
+                </OverflowToolbar>
+
+                <!-- Dağıtım Tablosu (Spec Row 33: Pay (%), Tutar, Masraf Yeri, PYP, DK Hesabı, İstisna Hesap) -->
+                <ScrollContainer width="100%" horizontal="true" vertical="false">
+                    <Table
+                        id="distLinesTable"
+                        items="{distDialogModel>/rows}"
+                        mode="MultiSelect"
+                        width="62rem"
+                        noDataText="{i18n>distNoRows}">
+                        <columns>
+                            <Column width="7rem" hAlign="End"><Text text="{i18n>distColPay}"/></Column>
+                            <Column width="9rem" hAlign="End"><Text text="{i18n>distColTutar}"/></Column>
+                            <Column width="10rem"><Text text="{i18n>invLblCostCenter}"/></Column>
+                            <Column width="10.5rem"><Text text="{i18n>invLblPyp}"/></Column>
+                            <Column width="10rem"><Text text="{i18n>invColDkHesabi}"/></Column>
+                            <Column width="10rem"><Text text="{i18n>invColIstisnaHesap}"/></Column>
+                        </columns>
+                        <items>
+                            <ColumnListItem vAlign="Middle">
+                                <cells>
+                                    <!-- Pay (%) — Yüzde modunda açık, Tutar modunda kilitli -->
+                                    <Input
+                                        value="{distDialogModel>payYuzde}"
+                                        valueLiveUpdate="true"
+                                        type="Number"
+                                        editable="{= ${distDialogModel>/mode} === 'YUZDE' &amp;&amp; !${distDialogModel>/lockSingleRulePercent} }"
+                                        liveChange=".onDistRowFieldChange"/>
+
+                                    <!-- Tutar — Tutar modunda açık, Yüzde modunda kilitli -->
+                                    <Input
+                                        value="{distDialogModel>tutar}"
+                                        valueLiveUpdate="true"
+                                        type="Number"
+                                        editable="{= ${distDialogModel>/mode} === 'TUTAR' &amp;&amp; !${distDialogModel>/lockSingleRulePercent} }"
+                                        liveChange=".onDistRowFieldChange"/>
+
+                                    <!-- Masraf Yeri -->
+                                    <Input
+                                        value="{distDialogModel>masrafYeri}"
+                                        valueLiveUpdate="true"
+                                        maxLength="10"
+                                        showValueHelp="true"
+                                        valueHelpRequest=".onValueHelpRequest"
+                                        app:vhType="CostCenter"
+                                        enabled="{= !${distDialogModel>pyp} }"
+                                        valueState="{= (!${distDialogModel>masrafYeri} &amp;&amp; !${distDialogModel>pyp}) ? 'Error' : 'None' }"
+                                        liveChange=".onDistRowFieldChange"/>
+
+                                    <!-- PYP -->
+                                    <Input
+                                        value="{distDialogModel>pyp}"
+                                        valueLiveUpdate="true"
+                                        maxLength="24"
+                                        showValueHelp="true"
+                                        valueHelpRequest=".onValueHelpRequest"
+                                        app:vhType="WbsElement"
+                                        enabled="{= !${distDialogModel>masrafYeri} || !!${distDialogModel>pyp} }"
+                                        liveChange=".onDistRowFieldChange"/>
+
+                                    <!-- DK Hesabı -->
+                                    <Input
+                                        value="{distDialogModel>dkHesabi}"
+                                        valueLiveUpdate="true"
+                                        maxLength="10"
+                                        showValueHelp="true"
+                                        valueHelpRequest=".onValueHelpRequest"
+                                        app:vhType="GLAccount"
+                                        valueState="{= !${distDialogModel>dkHesabi} ? 'Error' : 'None' }"
+                                        liveChange=".onDistRowFieldChange"/>
+
+                                    <!-- İstisna Hesap (Kural aktifse zorunlu, değilse pasif) -->
+                                    <Input
+                                        value="{distDialogModel>istisnaHesabi}"
+                                        valueLiveUpdate="true"
+                                        maxLength="10"
+                                        placeholder="{= ${distDialogModel>/requiresException} ? 'Zorunlu (KKEG)' : 'Pasif' }"
+                                        showValueHelp="true"
+                                        valueHelpRequest=".onValueHelpRequest"
+                                        app:vhType="GLAccount"
+                                        enabled="{distDialogModel>/requiresException}"
+                                        valueState="{= (${distDialogModel>/requiresException} &amp;&amp; !${distDialogModel>istisnaHesabi}) ? 'Error' : 'None' }"
+                                        liveChange=".onDistRowFieldChange"/>
+                                </cells>
+                            </ColumnListItem>
+                        </items>
+                    </Table>
+                </ScrollContainer>
+            </VBox>
+        </content>
+        <beginButton>
+            <Button
+                text="{i18n>distBtnApply}"
+                icon="sap-icon://accept"
+                type="Emphasized"
+                enabled="{distDialogModel>/canApply}"
+                press=".onApplyDistribution"/>
+        </beginButton>
+        <endButton>
+            <Button
+                text="{i18n>btnCancel}"
+                press=".onCloseDistributionDialog"/>
+        </endButton>
+    </Dialog>
+</core:FragmentDefinition>

@@ -1069,3 +1069,55 @@ html, body, #container, #container-uiarea, .appShellContainer {
         border-right: none !important;
     }
 }
+
+/* ==========================================================================
+   V4 — KURAL & DEFAULT AYARLARI SEKMESİ HİZALAMA VE SEGMENTED BUTTON
+   ========================================================================== */
+
+.settingsToolbar {
+    min-height: 2.75rem !important;
+    align-items: center !important;
+}
+
+.settingsSegmentBtn {
+    margin: 0 !important;
+    vertical-align: middle !important;
+}
+
+.settingsSegmentBtn .sapMSegBBtn {
+    width: auto !important;
+    min-width: auto !important;
+}
+
+.settingsSegmentBtn .sapMSegBBtnInner {
+    padding: 0 0.9rem !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 0.4rem !important;
+}
+
+.settingsSegmentBtn .sapMSegBBtnInner .sapUiIcon {
+    position: static !important;
+    margin: 0 !important;
+    line-height: 1 !important;
+}
+
+.settingsBodyWrap {
+    flex: 1 1 0% !important;
+    min-height: 0 !important;
+    height: 100% !important;
+    width: 100% !important;
+    display: flex !important;
+    flex-direction: column !important;
+}
+
+.settingsEmptyState {
+    flex: 1 1 auto !important;
+    height: 100% !important;
+    width: 100% !important;
+    box-sizing: border-box !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+}

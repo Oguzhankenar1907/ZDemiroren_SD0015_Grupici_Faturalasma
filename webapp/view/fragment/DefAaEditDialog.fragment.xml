@@ -1,0 +1,75 @@
+<core:FragmentDefinition
+    xmlns="sap.m"
+    xmlns:core="sap.ui.core"
+    xmlns:form="sap.ui.layout.form"
+    xmlns:app="http://schemas.sap.com/sapui5/extension/sap.ui.core.CustomData/1">
+    <Dialog
+        id="defAaEditDialog"
+        class="modernDetailDialog"
+        title="{= ${defAaDialog>/isEdit} ? ${i18n>defAaEditTitle} : ${i18n>defAaAddTitle} }"
+        icon="sap-icon://building"
+        contentWidth="36rem"
+        resizable="true"
+        draggable="true">
+        <content>
+            <VBox class="sapUiSmallMargin">
+                <form:SimpleForm
+                    layout="ResponsiveGridLayout"
+                    adjustLabelSpan="false"
+                    labelSpanXL="4" labelSpanL="4" labelSpanM="4" labelSpanS="4"
+                    emptySpanXL="0" emptySpanL="0" emptySpanM="0" emptySpanS="0"
+                    columnsXL="1" columnsL="1" columnsM="1"
+                    editable="true"
+                    class="modernDetailForm">
+                    <form:content>
+                        <Label text="{i18n>colHedefSirket}" required="true"/>
+                        <Input
+                            value="{defAaDialog>/hedefSirket}"
+                            maxLength="4"
+                            placeholder="2300 veya *"
+                            showValueHelp="true"
+                            valueHelpRequest=".onValueHelpRequest"
+                            app:vhType="CompanyCode"/>
+
+                        <Label text="{i18n>colSatinalmaGrubu}" required="true"/>
+                        <Input
+                            value="{defAaDialog>/satinalmaGrubu}"
+                            maxLength="3"
+                            placeholder="GRU"
+                            showValueHelp="true"
+                            valueHelpRequest=".onValueHelpRequest"
+                            app:vhType="PurchasingGroup"/>
+
+                        <Label text="{i18n>settingsColDefCc}" required="true"/>
+                        <Input
+                            value="{defAaDialog>/defaultMasrafYeri}"
+                            maxLength="10"
+                            showValueHelp="true"
+                            valueHelpRequest=".onValueHelpRequest"
+                            app:vhType="CostCenter"/>
+
+                        <Label text="{i18n>settingsColDefGl}" required="true"/>
+                        <Input
+                            value="{defAaDialog>/defaultDkHesabi}"
+                            maxLength="10"
+                            showValueHelp="true"
+                            valueHelpRequest=".onValueHelpRequest"
+                            app:vhType="GLAccount"/>
+
+                        <Label text="{i18n>settingsColDesc}"/>
+                        <Input value="{defAaDialog>/aciklama}" maxLength="80"/>
+
+                        <Label text="{i18n>settingsColStatus}"/>
+                        <Switch state="{defAaDialog>/aktif}" type="AcceptReject"/>
+                    </form:content>
+                </form:SimpleForm>
+            </VBox>
+        </content>
+        <beginButton>
+            <Button text="{i18n>btnSave}" icon="sap-icon://save" type="Emphasized" press=".onSaveDefAa"/>
+        </beginButton>
+        <endButton>
+            <Button text="{i18n>btnCancel}" press=".onCloseDefAaDialog"/>
+        </endButton>
+    </Dialog>
+</core:FragmentDefinition>

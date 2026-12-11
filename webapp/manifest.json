@@ -141,6 +141,13 @@
           "target": [
             "TargetPurchase"
           ]
+        },
+        {
+          "name": "RouteSettings",
+          "pattern": "settings:?query:",
+          "target": [
+            "TargetSettings"
+          ]
         }
       ],
       "targets": {
@@ -155,6 +162,10 @@
         "TargetPurchase": {
           "id": "PurchaseScreen",
           "name": "PurchaseScreen"
+        },
+        "TargetSettings": {
+          "id": "RuleSettings",
+          "name": "RuleSettings"
         }
       }
     },

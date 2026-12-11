@@ -1,0 +1,264 @@
+<mvc:View
+    controllerName="com.demiroren.golive.zsd0015grupicifatura.controller.RuleSettings"
+    xmlns:mvc="sap.ui.core.mvc"
+    xmlns="sap.m"
+    xmlns:core="sap.ui.core"
+    height="100%">
+
+    <Page id="ruleSettingsPage" showHeader="false" enableScrolling="false" class="sapUiNoContentPadding">
+        <VBox height="100%" width="100%" renderType="Bare" class="modernPageContainer">
+
+            <!-- Sayfa Başlığı + Canlı KPI Kartları -->
+            <HBox wrap="Wrap" alignItems="Center" justifyContent="SpaceBetween" width="100%" class="pageHeroBar">
+                <VBox>
+                    <Title text="{i18n>settingsTitle}" level="H2" titleStyle="H3" class="pageHeroTitle"/>
+                    <Text text="{i18n>settingsSubtitle}" class="pageHeroSubtitle"/>
+                </VBox>
+                <HBox class="kpiStrip">
+                    <VBox class="kpiMiniCard kpiMiniCardAccent">
+                        <Text text="{i18n>settingsKpiDefAa}" class="kpiLabel"/>
+                        <Text text="{settingsView>/defAaCount}" class="kpiValue"/>
+                    </VBox>
+                    <VBox class="kpiMiniCard kpiMiniCardSuccess">
+                        <Text text="{i18n>settingsKpiRules}" class="kpiLabel"/>
+                        <Text text="{settingsView>/ruleCount}" class="kpiValue"/>
+                    </VBox>
+                </HBox>
+            </HBox>
+
+            <!-- Tek Tam Ekran Kart + Temiz 2'li Sekme Geçişi -->
+            <VBox width="100%" class="modernCard tableCard">
+                <layoutData>
+                    <FlexItemData growFactor="1" baseSize="0" minHeight="0"/>
+                </layoutData>
+
+                <OverflowToolbar width="100%" class="tableCardToolbar settingsToolbar">
+                    <SegmentedButton
+                        id="settingsSectionSwitch"
+                        class="settingsSegmentBtn"
+                        selectedKey="{settingsView>/activeSection}"
+                        selectionChange=".onSectionChange">
+                        <items>
+                            <SegmentedButtonItem
+                                key="defaa"
+                                icon="sap-icon://building"
+                                text="{i18n>settingsSegDefAa} ({settingsView>/defAaCount})"/>
+                            <SegmentedButtonItem
+                                key="rules"
+                                icon="sap-icon://split"
+                                text="{i18n>settingsSegRules} ({settingsView>/ruleCount})"/>
+                        </items>
+                    </SegmentedButton>
+
+                    <ToolbarSpacer/>
+
+                    <!-- Default Hesap Tayini Aksiyonları -->
+                    <Button
+                        text="{i18n>btnAddDefAa}"
+                        icon="sap-icon://add"
+                        type="Emphasized"
+                        visible="{= ${settingsView>/activeSection} === 'defaa' }"
+                        press=".onOpenAddDefAa"/>
+                    <Button
+                        text="{i18n>btnEdit}"
+                        icon="sap-icon://edit"
+                        type="Default"
+                        visible="{= ${settingsView>/activeSection} === 'defaa' }"
+                        enabled="{= ${settingsView>/defAaCount} > 0 }"
+                        press=".onOpenEditDefAa"/>
+                    <Button
+                        text="{i18n>btnDelete}"
+                        icon="sap-icon://delete"
+                        type="Reject"
+                        visible="{= ${settingsView>/activeSection} === 'defaa' }"
+                        enabled="{= ${settingsView>/defAaCount} > 0 }"
+                        press=".onDeleteDefAa"/>
+
+                    <!-- Malzeme Kuralı Aksiyonları -->
+                    <Button
+                        text="{i18n>btnAddRule}"
+                        icon="sap-icon://add"
+                        type="Emphasized"
+                        visible="{= ${settingsView>/activeSection} === 'rules' }"
+                        press=".onOpenAddRule"/>
+                    <Button
+                        text="{i18n>btnEdit}"
+                        icon="sap-icon://edit"
+                        type="Default"
+                        visible="{= ${settingsView>/activeSection} === 'rules' }"
+                        enabled="{= ${settingsView>/ruleCount} > 0 }"
+                        press=".onOpenEditRule"/>
+                    <Button
+                        text="{i18n>btnDelete}"
+                        icon="sap-icon://delete"
+                        type="Reject"
+                        visible="{= ${settingsView>/activeSection} === 'rules' }"
+                        enabled="{= ${settingsView>/ruleCount} > 0 }"
+                        press=".onDeleteRule"/>
+
+                    <ToolbarSeparator/>
+
+                    <Button
+                        icon="sap-icon://refresh"
+                        tooltip="{i18n>btnRefresh}"
+                        press=".onRefreshAll"/>
+                </OverflowToolbar>
+
+                <!-- İçerik Kapsayıcı (FlexItemData growFactor=1 — Tam Yükseklik) -->
+                <VBox width="100%" height="100%" renderType="Bare" class="settingsBodyWrap">
+                    <layoutData>
+                        <FlexItemData growFactor="1" baseSize="0" minHeight="0"/>
+                    </layoutData>
+
+                    <!-- BÖLÜM 1: Şirket Bazlı Default Hesap Tayini -->
+                    <VBox
+                        visible="{= ${settingsView>/activeSection} === 'defaa' &amp;&amp; ${settingsView>/defAaCount} === 0 }"
+                        alignItems="Center"
+                        justifyContent="Center"
+                        class="emptyUploadState settingsEmptyState"
+                        height="100%"
+                        width="100%">
+                        <IllustratedMessage
+                            illustrationType="sapIllus-EmptyList"
+                            illustrationSize="Spot"
+                            title="{i18n>settingsDefAaEmptyTitle}"
+                            description="{i18n>settingsDefAaEmptyDesc}">
+                            <additionalContent>
+                                <Button
+                                    text="{i18n>btnAddDefAa}"
+                                    icon="sap-icon://add"
+                                    type="Emphasized"
+                                    press=".onOpenAddDefAa"/>
+                            </additionalContent>
+                        </IllustratedMessage>
+                    </VBox>
+
+                    <ScrollContainer
+                        visible="{= ${settingsView>/activeSection} === 'defaa' &amp;&amp; ${settingsView>/defAaCount} > 0 }"
+                        class="tableScrollContainer"
+                        width="100%"
+                        height="100%"
+                        horizontal="false"
+                        vertical="true">
+                        <Table
+                            id="defAaTable"
+                            class="stickyLogTable"
+                            items="{
+                                path: '/DefaultAccountAssign',
+                                sorter: { path: 'HedefSirket', descending: false },
+                                parameters: { $count: true }
+                            }"
+                            mode="SingleSelectLeft"
+                            sticky="ColumnHeaders"
+                            updateFinished=".onDefAaUpdateFinished"
+                            noDataText="{i18n>settingsDefAaNoData}">
+                            <columns>
+                                <Column width="24%"><Text text="{i18n>colHedefSirket}"/></Column>
+                                <Column width="12%" hAlign="Center"><Text text="{i18n>colSatinalmaGrubu}"/></Column>
+                                <Column width="16%"><Text text="{i18n>settingsColDefCc}"/></Column>
+                                <Column width="16%"><Text text="{i18n>settingsColDefGl}"/></Column>
+                                <Column width="22%"><Text text="{i18n>settingsColDesc}"/></Column>
+                                <Column width="10%" hAlign="Center"><Text text="{i18n>settingsColStatus}"/></Column>
+                            </columns>
+                            <items>
+                                <ColumnListItem vAlign="Middle">
+                                    <cells>
+                                        <ObjectIdentifier
+                                            title="{HedefSirket}"
+                                            text="{= ${HedefSirket} === '*' ? ${i18n>settingsAllCompanies} : ${HedefSirketTanim} }"/>
+                                        <ObjectStatus text="{SatinalmaGrubu}" state="Information"/>
+                                        <Text text="{DefaultMasrafYeri}" class="sapUiBoldText"/>
+                                        <Text text="{DefaultDkHesabi}" class="sapUiBoldText"/>
+                                        <Text text="{Aciklama}" maxLines="2"/>
+                                        <ObjectStatus
+                                            text="{path: 'Aktif', targetType: 'any', formatter: '.formatter.formatActiveText'}"
+                                            state="{path: 'Aktif', targetType: 'any', formatter: '.formatter.formatActiveState'}"/>
+                                    </cells>
+                                </ColumnListItem>
+                            </items>
+                        </Table>
+                    </ScrollContainer>
+
+                    <!-- BÖLÜM 2: Malzeme Fatura Kuralları (70/30 & Limit) -->
+                    <VBox
+                        visible="{= ${settingsView>/activeSection} === 'rules' &amp;&amp; ${settingsView>/ruleCount} === 0 }"
+                        alignItems="Center"
+                        justifyContent="Center"
+                        class="emptyUploadState settingsEmptyState"
+                        height="100%"
+                        width="100%">
+                        <IllustratedMessage
+                            illustrationType="sapIllus-AddColumn"
+                            illustrationSize="Spot"
+                            title="{i18n>settingsRulesEmptyTitle}"
+                            description="{i18n>settingsRulesEmptyDesc}">
+                            <additionalContent>
+                                <Button
+                                    text="{i18n>btnAddRule}"
+                                    icon="sap-icon://add"
+                                    type="Emphasized"
+                                    press=".onOpenAddRule"/>
+                            </additionalContent>
+                        </IllustratedMessage>
+                    </VBox>
+
+                    <ScrollContainer
+                        visible="{= ${settingsView>/activeSection} === 'rules' &amp;&amp; ${settingsView>/ruleCount} > 0 }"
+                        class="tableScrollContainer"
+                        width="100%"
+                        height="100%"
+                        horizontal="false"
+                        vertical="true">
+                        <Table
+                            id="materialRulesTable"
+                            class="stickyLogTable"
+                            items="{
+                                path: '/MaterialRules',
+                                sorter: { path: 'Malzeme', descending: false },
+                                parameters: { $count: true }
+                            }"
+                            mode="SingleSelectLeft"
+                            sticky="ColumnHeaders"
+                            updateFinished=".onRulesUpdateFinished"
+                            noDataText="{i18n>settingsRulesNoData}">
+                            <columns>
+                                <Column width="22%"><Text text="{i18n>colMalzeme}"/></Column>
+                                <Column width="8%" hAlign="Center"><Text text="{i18n>settingsColYear}"/></Column>
+                                <Column width="15%"><Text text="{i18n>settingsColRuleType}"/></Column>
+                                <Column width="21%"><Text text="{i18n>settingsColParam}"/></Column>
+                                <Column width="12%"><Text text="{i18n>settingsColDefExcGl}"/></Column>
+                                <Column width="13%"><Text text="{i18n>settingsColNoConsolidate}"/></Column>
+                                <Column width="9%" hAlign="Center"><Text text="{i18n>settingsColStatus}"/></Column>
+                            </columns>
+                            <items>
+                                <ColumnListItem vAlign="Middle">
+                                    <cells>
+                                        <ObjectIdentifier
+                                            title="{Malzeme}"
+                                            text="{= ${MalzemeTanim} || ${KuralAdi} }"/>
+                                        <Text text="{MaliYil}" class="sapUiBoldText"/>
+                                        <ObjectStatus
+                                            text="{path: 'KuralTipi', targetType: 'any', formatter: '.formatter.formatRuleTypeText'}"
+                                            state="Information"/>
+                                        <VBox>
+                                            <Text
+                                                text="{parts: [{path: 'KuralTipi', targetType: 'any'}, {path: 'IstisnaOrani', targetType: 'any'}, {path: 'LimitTutar', targetType: 'any'}, {path: 'ParaBirimi', targetType: 'any'}], formatter: '.formatter.formatRuleParamSummary'}"
+                                                class="sapUiBoldText"/>
+                                            <Text text="{KuralAdi}" maxLines="1"/>
+                                        </VBox>
+                                        <Text text="{path: 'DefaultIstisnaHk', targetType: 'any', formatter: '.formatter.formatDocNumber'}"/>
+                                        <Text text="{path: 'KonsolideHaric', targetType: 'any', formatter: '.formatter.formatYesNo'}"/>
+                                        <ObjectStatus
+                                            text="{path: 'Aktif', targetType: 'any', formatter: '.formatter.formatActiveText'}"
+                                            state="{path: 'Aktif', targetType: 'any', formatter: '.formatter.formatActiveState'}"/>
+                                    </cells>
+                                </ColumnListItem>
+                            </items>
+                        </Table>
+                    </ScrollContainer>
+
+                </VBox>
+            </VBox>
+        </VBox>
+    </Page>
+</mvc:View>

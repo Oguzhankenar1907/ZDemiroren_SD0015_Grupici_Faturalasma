@@ -159,7 +159,7 @@
                         growingThreshold="50"
                         growingScrollToLoad="true"
                         sticky="ColumnHeaders"
-                        width="324rem"
+                        width="296rem"
                         updateFinished=".onTableUpdateFinished"
                         itemPress=".onRowDetailPress"
                         noDataText="{i18n>salesNoData}">
@@ -169,7 +169,6 @@
                             <Column width="6.5rem"><Text text="{i18n>colKaynakSirket}"/></Column>
                             <Column width="13rem"><Text text="{i18n>colKaynakSirketTanim}"/></Column>
                             <Column width="7rem"><Text text="{i18n>colTedarikci}"/></Column>
-                            <Column width="7rem"><Text text="{i18n>colSatinalmaGrubu}"/></Column>
                             <Column width="6.5rem"><Text text="{i18n>colHedefSirket}"/></Column>
                             <Column width="13rem"><Text text="{i18n>colHedefSirketTanim}"/></Column>
                             <Column width="7rem"><Text text="{i18n>colMusteri}"/></Column>
@@ -185,10 +184,8 @@
                             <Column width="14rem"><Text text="{i18n>colMalzemeTanim}"/></Column>
                             <Column width="6rem" hAlign="End"><Text text="{i18n>colMiktar}"/></Column>
                             <Column width="7.5rem"><Text text="{i18n>colSatisVergiSinifi}"/></Column>
-                            <Column width="8.5rem"><Text text="{i18n>colSatinalmaMasrafYeri}"/></Column>
                             <Column width="8.5rem"><Text text="{i18n>colSatinalmaPyp}"/></Column>
                             <Column width="8rem"><Text text="{i18n>colSatisKarMerkezi}"/></Column>
-                            <Column width="8.5rem"><Text text="{i18n>colDefterikebirHesabi}"/></Column>
                             <Column width="7.5rem" hAlign="End"><Text text="{i18n>colTutar}"/></Column>
                             <Column width="5rem"><Text text="{i18n>colParaBirimi}"/></Column>
                             <Column width="8rem"><Text text="{i18n>colPypSatis}"/></Column>
@@ -213,7 +210,6 @@
                                     <Text text="{KaynakSirket}"/>
                                     <Text text="{path: 'KaynakSirketTanim', targetType: 'any', formatter: '.formatter.formatText'}" maxLines="2"/>
                                     <Text text="{path: 'Tedarikci', targetType: 'any', formatter: '.formatter.formatDocNumber'}"/>
-                                    <Text text="{SatinalmaGrubu}"/>
                                     <Text text="{HedefSirket}"/>
                                     <Text text="{path: 'HedefSirketTanim', targetType: 'any', formatter: '.formatter.formatText'}" maxLines="2"/>
                                     <Text text="{path: 'Musteri', targetType: 'any', formatter: '.formatter.formatDocNumber'}"/>
@@ -229,10 +225,8 @@
                                     <Text text="{path: 'MalzemeTanim', targetType: 'any', formatter: '.formatter.formatText'}" maxLines="2"/>
                                     <Text text="{Miktar}"/>
                                     <Text text="{path: 'SatisVergiSinifi', targetType: 'any', formatter: '.formatter.formatText'}"/>
-                                    <Text text="{path: 'SatinalmaMasrafYeri', targetType: 'any', formatter: '.formatter.formatText'}"/>
                                     <Text text="{path: 'SatinalmaPyp', targetType: 'any', formatter: '.formatter.formatText'}"/>
                                     <Text text="{SatisKarMerkezi}"/>
-                                    <Text text="{DefterikebirHesabi}"/>
                                     <Text text="{Tutar}"/>
                                     <Text text="{ParaBirimi}"/>
                                     <Text text="{Pyp}"/>

@@ -1,0 +1,57 @@
+<core:FragmentDefinition
+    xmlns="sap.m"
+    xmlns:core="sap.ui.core">
+    <Dialog
+        id="distributionLogDialog"
+        title="{i18n>distLogTitle} — SAS: {distLogModel>/satinalmaBelgesi} (Kalem {distLogModel>/kalemDisplay})"
+        icon="sap-icon://org-chart"
+        contentWidth="62rem"
+        resizable="true"
+        draggable="true">
+        <content>
+            <VBox class="sapUiSmallMargin">
+                <MessageStrip
+                    text="Fatura: {distLogModel>/satinalmaFaturasi} • Malzeme: {distLogModel>/malzeme} ({distLogModel>/malzemeTanim}) • Toplam: {distLogModel>/netTutar} {distLogModel>/paraBirimi}"
+                    type="Information"
+                    showIcon="true"
+                    class="sapUiSmallMarginBottom"/>
+
+                <Table
+                    items="{distLogModel>/rows}"
+                    noDataText="{i18n>distLogNoData}">
+                    <columns>
+                        <Column width="5.5rem"><Text text="Sıra"/></Column>
+                        <Column width="8rem"><Text text="Mod"/></Column>
+                        <Column width="6rem" hAlign="End"><Text text="Pay (%)"/></Column>
+                        <Column width="8.5rem" hAlign="End"><Text text="Tutar"/></Column>
+                        <Column width="6rem" hAlign="End"><Text text="Miktar"/></Column>
+                        <Column width="8.5rem"><Text text="Masraf Yeri"/></Column>
+                        <Column width="9rem"><Text text="PYP"/></Column>
+                        <Column width="8.5rem"><Text text="DK Hesabı"/></Column>
+                        <Column width="6.5rem"><Text text="İstisna"/></Column>
+                    </columns>
+                    <items>
+                        <ColumnListItem vAlign="Middle">
+                            <cells>
+                                <Text text="{distLogModel>OrdinalNo}" class="sapUiBoldText"/>
+                                <Text text="{distLogModel>DagitimModu}"/>
+                                <Text text="%{distLogModel>PayYuzde}"/>
+                                <Text text="{distLogModel>Tutar} {distLogModel>ParaBirimi}" class="sapUiBoldText"/>
+                                <Text text="{distLogModel>Miktar}"/>
+                                <Text text="{path: 'distLogModel>MasrafYeri', formatter: '.formatter.formatDocNumber'}"/>
+                                <Text text="{path: 'distLogModel>Pyp', formatter: '.formatter.formatDocNumber'}"/>
+                                <Text text="{distLogModel>DkHesabi}" class="sapUiBoldText"/>
+                                <ObjectStatus
+                                    text="{= ${distLogModel>IstisnaMi} === 'X' ? 'KKEG' : 'Normal' }"
+                                    state="{= ${distLogModel>IstisnaMi} === 'X' ? 'Warning' : 'Success' }"/>
+                            </cells>
+                        </ColumnListItem>
+                    </items>
+                </Table>
+            </VBox>
+        </content>
+        <endButton>
+            <Button text="{i18n>btnClose}" press=".onCloseDistLogDialog"/>
+        </endButton>
+    </Dialog>
+</core:FragmentDefinition>

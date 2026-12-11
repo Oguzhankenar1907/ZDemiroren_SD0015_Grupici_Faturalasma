@@ -1,0 +1,97 @@
+<core:FragmentDefinition
+    xmlns="sap.m"
+    xmlns:core="sap.ui.core"
+    xmlns:form="sap.ui.layout.form"
+    xmlns:app="http://schemas.sap.com/sapui5/extension/sap.ui.core.CustomData/1">
+    <Dialog
+        id="ruleEditDialog"
+        class="modernDetailDialog"
+        title="{= ${ruleDialog>/isEdit} ? ${i18n>ruleEditTitle} : ${i18n>ruleAddTitle} }"
+        icon="sap-icon://action-settings"
+        contentWidth="38rem"
+        resizable="true"
+        draggable="true">
+        <content>
+            <VBox class="sapUiSmallMargin">
+                <form:SimpleForm
+                    layout="ResponsiveGridLayout"
+                    adjustLabelSpan="false"
+                    labelSpanXL="4" labelSpanL="4" labelSpanM="4" labelSpanS="4"
+                    emptySpanXL="0" emptySpanL="0" emptySpanM="0" emptySpanS="0"
+                    columnsXL="1" columnsL="1" columnsM="1"
+                    editable="true"
+                    class="modernDetailForm">
+                    <form:content>
+                        <Label text="{i18n>colMalzeme}" required="true"/>
+                        <Input
+                            value="{ruleDialog>/malzeme}"
+                            maxLength="40"
+                            showValueHelp="true"
+                            valueHelpRequest=".onValueHelpRequest"
+                            app:vhType="Material"/>
+
+                        <Label text="{i18n>settingsColYear}" required="true"/>
+                        <Input
+                            value="{ruleDialog>/maliYil}"
+                            maxLength="4"
+                            placeholder="2026"/>
+
+                        <Label text="{i18n>settingsColRuleType}" required="true"/>
+                        <Select selectedKey="{ruleDialog>/kuralTipi}" width="100%">
+                            <core:Item key="YUZDESEL" text="Yüzdesel Dağıtım (70/30)"/>
+                            <core:Item key="LIMIT" text="Limit Aşımı (KKEG)"/>
+                        </Select>
+
+                        <Label text="{i18n>settingsColRuleName}"/>
+                        <Input value="{ruleDialog>/kuralAdi}" maxLength="60"/>
+
+                        <Label text="{i18n>settingsColExcRate}" required="true" visible="{= ${ruleDialog>/kuralTipi} === 'YUZDESEL' }"/>
+                        <Input
+                            value="{ruleDialog>/istisnaOrani}"
+                            type="Number"
+                            placeholder="30"
+                            description="%"
+                            visible="{= ${ruleDialog>/kuralTipi} === 'YUZDESEL' }"/>
+
+                        <Label text="{i18n>settingsColLimitAmt}" required="true" visible="{= ${ruleDialog>/kuralTipi} === 'LIMIT' }"/>
+                        <Input
+                            value="{ruleDialog>/limitTutar}"
+                            type="Number"
+                            placeholder="46000.00"
+                            visible="{= ${ruleDialog>/kuralTipi} === 'LIMIT' }"/>
+
+                        <Label text="{i18n>colParaBirimi}" visible="{= ${ruleDialog>/kuralTipi} === 'LIMIT' }"/>
+                        <Input
+                            value="{ruleDialog>/paraBirimi}"
+                            maxLength="5"
+                            placeholder="TRY"
+                            showValueHelp="true"
+                            valueHelpRequest=".onValueHelpRequest"
+                            app:vhType="Currency"
+                            visible="{= ${ruleDialog>/kuralTipi} === 'LIMIT' }"/>
+
+                        <Label text="{i18n>settingsColDefExcGl}"/>
+                        <Input
+                            value="{ruleDialog>/defaultIstisnaHk}"
+                            maxLength="10"
+                            showValueHelp="true"
+                            valueHelpRequest=".onValueHelpRequest"
+                            app:vhType="GLAccount"/>
+
+                        <Label text="{i18n>settingsColNoConsolidate}"/>
+                        <CheckBox selected="{ruleDialog>/konsolideHaric}"/>
+
+                        <Label text="{i18n>settingsColStatus}"/>
+                        <Switch state="{ruleDialog>/aktif}" type="AcceptReject"/>
+                    </form:content>
+                </form:SimpleForm>
+            </VBox>
+        </content>
+        <beginButton>
+            <Button text="{i18n>btnSave}" icon="sap-icon://save" type="Emphasized" press=".onSaveRule"/>
+        </beginButton>
+        <endButton>
+            <Button text="{i18n>btnCancel}" press=".onCloseRuleDialog"/>
+        </endButton>
+    </Dialog>
+</core:FragmentDefinition>

@@ -28,6 +28,8 @@ sap.ui.define([
                 oAppViewModel.setProperty("/selectedTab", "sales");
             } else if (sRouteName === "RoutePurchase") {
                 oAppViewModel.setProperty("/selectedTab", "purchase");
+            } else if (sRouteName === "RouteSettings") {
+                oAppViewModel.setProperty("/selectedTab", "settings");
             } else {
                 oAppViewModel.setProperty("/selectedTab", "upload");
             }
@@ -44,6 +46,8 @@ sap.ui.define([
                 oRouter.navTo("RouteSales");
             } else if (sKey === "purchase") {
                 oRouter.navTo("RoutePurchase");
+            } else if (sKey === "settings") {
+                oRouter.navTo("RouteSettings");
             } else {
                 oRouter.navTo("RouteUpload");
             }

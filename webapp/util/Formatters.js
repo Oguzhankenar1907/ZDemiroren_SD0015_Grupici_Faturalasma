@@ -145,6 +145,79 @@ sap.ui.define([
             return !String(sCostCenter || "").trim() || Boolean(String(sCurrentPyp || "").trim());
         },
 
+        formatDagitimTipiText(sTip) {
+            const s = String(sTip || "").trim().toUpperCase();
+            if (s === "COKLU_TUTAR") {
+                return "Çoklu Tayin (Tutar)";
+            }
+            if (s === "COKLU_YUZDE") {
+                return "Çoklu Tayin (Yüzde)";
+            }
+            if (s === "KURAL_70_30") {
+                return "Çoklu Tayin (70/30)";
+            }
+            if (s === "KURAL_LIMIT") {
+                return "Çoklu Tayin (Limit)";
+            }
+            return "Tek Hesap Tayini";
+        },
+
+        formatDagitimTipiState(sTip) {
+            const s = String(sTip || "").trim().toUpperCase();
+            if (!s || s === "TEK") {
+                return "None";
+            }
+            return "Information";
+        },
+
+        formatSasItemNo(sKalem) {
+            const s = String(sKalem || "").trim().replace(/^0+/, "");
+            return s || "—";
+        },
+
+        formatConsolidatedCount(iCount) {
+            const n = Number(iCount || 1);
+            return n > 1 ? `${n} kalem birleşti` : "1 kalem";
+        },
+
+        formatRuleTypeText(sType) {
+            const s = String(sType || "").trim().toUpperCase();
+            if (s === "YUZDESEL") {
+                return "Yüzdesel (70/30)";
+            }
+            if (s === "LIMIT") {
+                return "Limit Aşımı (KKEG)";
+            }
+            return s || "—";
+        },
+
+        formatActiveText(sFlag) {
+            return String(sFlag || "").toUpperCase() === "X" ? "Aktif" : "Pasif";
+        },
+
+        formatActiveState(sFlag) {
+            return String(sFlag || "").toUpperCase() === "X" ? "Success" : "None";
+        },
+
+        formatYesNo(sFlag) {
+            return String(sFlag || "").toUpperCase() === "X" ? "Hariç (Ayrı Kalem)" : "Birleştirilir";
+        },
+
+        formatRuleParamSummary(sTip, vOran, vLimit, sCurr) {
+            const s = String(sTip || "").trim().toUpperCase();
+            if (s === "YUZDESEL") {
+                const nExc = Number(vOran || 0);
+                const nNorm = Math.round((100 - nExc) * 100) / 100;
+                return `%${nNorm} Normal / %${nExc} İstisna`;
+            }
+            if (s === "LIMIT") {
+                const nLim = Number(vLimit || 0);
+                const sFmt = isNaN(nLim) ? String(vLimit || "0") : nLim.toLocaleString("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+                return `Limit: ${sFmt} ${sCurr || "TRY"}`;
+            }
+            return "—";
+        },
+
         generateUploadId() {
             const oNow = new Date();
             const sStamp = [

@@ -5,6 +5,30 @@ sap.ui.define([
 
     const ERROR_RULES = [
         {
+            match: (u) => u.includes("BUDGET") || u.includes("TOLERANCE LIMIT") || u.includes("BÜTÇE") || u.includes("BUTCE"),
+            message: "Bütçe tolerans limiti aşıldı: Seçili PYP veya Masraf Yeri bütçe sınırına (%100) ulaşmış.",
+            field: "PYP / Masraf Yeri Bütçesi",
+            action: "CO/PS ekibiyle ilgili PYP veya Masraf Yerinin bütçe toleransını kontrol edin."
+        },
+        {
+            match: (u) => u.includes("TO_SUPPLIERINVOICEITMACCTASSGMT") || u.includes("ACCOUNTASSIGNMENTISUNPLANNED") || u.includes("ORDINALNUMBER") || u.includes("ÇOKLU HESAP TAYİNİ") || u.includes("COKLU HESAP TAYINI"),
+            message: "Çoklu hesap tayini (dağıtım) verilerinde uyuşmazlık var.",
+            field: "Fatura Dağıtım Satırları (Masraf Yeri / PYP / DK Hesabı / Miktar)",
+            action: "Dağıtım satırlarının tutar/yüzde toplamlarını, hesap tayinlerini ve DK hesaplarını kontrol edin."
+        },
+        {
+            match: (u) => u.includes("DECIMAL PLACES") || u.includes("FRACTIONAL") || u.includes("KESİRLİ") || u.includes("ONDALIKLI"),
+            message: "Malzemenin ölçü birimi kesirli (ondalıklı) dağıtım miktarını kabul etmiyor.",
+            field: "Dağıtım Miktarı / Ölçü Birimi",
+            action: "MM ekibiyle ölçü biriminin ondalık/değer bazlı dağıtım ayarını kontrol edin."
+        },
+        {
+            match: (u) => u.includes("DEFAULT MASRAF YERİ TANIMLI DEĞİL") || u.includes("DEFAULT MASRAF YERI TANIMLI DEGIL"),
+            message: "Hedef Şirket için Default Masraf Yeri ve DK Hesabı tanımlı değil.",
+            field: "Kural & Default Ayarları",
+            action: "'Kural & Default Ayarları' sekmesinden ilgili Hedef Şirket (veya '*' genel) için Default Masraf Yeri ve DK Hesabı ekleyin."
+        },
+        {
             match: (u) => u.includes("FAULTY ACCOUNT ASSIGNMENT") || u.includes("ENTER ACCOUNT ASSIGNMENT") || u.includes("HESAP TAYİNİ EKSİK") || u.includes("HESAP TAYINI EKSIK") || u.includes("HESAP TAYİNİ HATALI"),
             message: "Hesap tayini eksik veya hatalı: Satınalma Masraf Yeri, Satınalma PYP veya Defterikebir Hesabı eksik/geçersiz.",
             field: "Satınalma Masraf Yeri / Satınalma PYP / Defterikebir Hesabı",

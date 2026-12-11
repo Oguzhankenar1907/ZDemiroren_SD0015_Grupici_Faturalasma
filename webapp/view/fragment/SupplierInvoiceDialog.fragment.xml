@@ -1,109 +1,177 @@
 <core:FragmentDefinition
     xmlns="sap.m"
     xmlns:core="sap.ui.core"
-    xmlns:form="sap.ui.layout.form"
     xmlns:app="http://schemas.sap.com/sapui5/extension/sap.ui.core.CustomData/1">
     <Dialog
         id="supplierInvoiceDialog"
         class="modernDetailDialog"
-        title="{i18n>invDialogTitle} (SAS: {invDialogModel>/satinalmaBelgesi})"
+        title="{i18n>invDialogTitle} (SAS: {invDialogModel>/satinalmaBelgesi} — Grup: {invDialogModel>/grupId})"
         icon="sap-icon://lead"
-        contentWidth="46rem"
+        contentWidth="86rem"
+        contentHeight="46rem"
         resizable="true"
         draggable="true">
         <content>
-            <VBox class="detailDialogBody">
+            <VBox class="sapUiSmallMargin">
                 <!-- Seçili SAS Özeti -->
-                <HBox wrap="Wrap" alignItems="Center" justifyContent="SpaceBetween" class="detailSummaryBox">
+                <HBox wrap="Wrap" alignItems="Center" justifyContent="SpaceBetween" class="detailSummaryBox sapUiSmallMarginBottom">
                     <HBox alignItems="Center" class="detailSummaryIdentity">
                         <VBox alignItems="Center" justifyContent="Center" class="detailIconBadge">
                             <core:Icon src="sap-icon://supplier" size="1.35rem" color="#0052cc"/>
                         </VBox>
                         <VBox class="detailIdentityText">
-                            <Text text="SAS: {invDialogModel>/satinalmaBelgesi}" class="detailProductTitle"/>
-                            <Text text="{i18n>colGrupId}: {invDialogModel>/grupId} / {i18n>colKalemNo}: {invDialogModel>/kalemNo}  •  {i18n>colMalzeme}: {invDialogModel>/malzeme}" class="detailSubMeta"/>
+                            <Text text="SAS: {invDialogModel>/satinalmaBelgesi}  •  Grup Id: {invDialogModel>/grupId}  •  {invDialogModel>/itemCount} Kalem" class="detailProductTitle"/>
+                            <Text text="Hedef Şirket: {invDialogModel>/hedefSirket}  •  Tedarikçi: {invDialogModel>/tedarikci}  •  Satış Belgesi: {invDialogModel>/satisBelgesi}" class="detailSubMeta"/>
                         </VBox>
                     </HBox>
                     <VBox class="detailMetricBlock" alignItems="End">
-                        <Text text="{i18n>colHedefSirket}: {invDialogModel>/hedefSirket}  •  {i18n>colTedarikci}: {invDialogModel>/tedarikci}" class="detailMutedText"/>
-                        <Text text="{invDialogModel>/miktar}  •  {invDialogModel>/tutar} {invDialogModel>/paraBirimi}" class="detailMetricValue"/>
+                        <Text text="Toplam Net Tutar" class="detailMutedText"/>
+                        <Text text="{invDialogModel>/totalNetFormatted} {invDialogModel>/paraBirimi}" class="detailMetricValue"/>
                     </VBox>
                 </HBox>
 
+                <!-- Zorunlu Başlık Alanları: Vergi Göstergesi & Fatura Referans ID -->
+                <HBox wrap="Wrap" alignItems="End" class="sapUiSmallMarginBottom">
+                    <VBox width="16rem" class="sapUiMediumMarginEnd">
+                        <Label text="{i18n>invLblTaxCode}" required="true"/>
+                        <Input
+                            id="invInputTaxCode"
+                            value="{invDialogModel>/taxCode}"
+                            valueLiveUpdate="true"
+                            maxLength="2"
+                            placeholder="{i18n>invPhTaxCode}"
+                            showValueHelp="true"
+                            valueHelpRequest=".onValueHelpRequest"
+                            app:vhType="TaxCode"
+                            valueState="{invDialogModel>/taxCodeState}"
+                            valueStateText="{i18n>invErrTaxCode}"
+                            liveChange=".onInvoiceHeaderLiveChange"/>
+                    </VBox>
+                    <VBox width="20rem" class="sapUiMediumMarginEnd">
+                        <Label text="{i18n>invLblRefId}" required="true"/>
+                        <Input
+                            id="invInputRefId"
+                            value="{invDialogModel>/invoiceRefId}"
+                            valueLiveUpdate="true"
+                            maxLength="16"
+                            placeholder="{i18n>invPhRefId}"
+                            valueState="{invDialogModel>/refIdState}"
+                            valueStateText="{i18n>invErrRefId}"
+                            liveChange=".onInvoiceHeaderLiveChange"/>
+                    </VBox>
+                </HBox>
+
+                <!-- Kural / Doğrulama Hata Şeridi (Yalnızca hata varsa görünür) -->
                 <MessageStrip
-                    text="{i18n>invDialogInfoStrip}"
-                    type="Information"
+                    visible="{= !!${invDialogModel>/validationErrorText} }"
+                    text="{invDialogModel>/validationErrorText}"
+                    type="Error"
                     showIcon="true"
-                    class="detailStatusStrip"/>
+                    class="sapUiTinyMarginBottom"/>
 
-                <VBox class="detailFormCard">
-                    <form:SimpleForm
-                        layout="ResponsiveGridLayout"
-                        adjustLabelSpan="false"
-                        labelSpanXL="4" labelSpanL="4" labelSpanM="4" labelSpanS="12"
-                        emptySpanXL="0" emptySpanL="0" emptySpanM="0" emptySpanS="0"
-                        columnsXL="1" columnsL="1" columnsM="1"
-                        editable="true"
-                        class="modernDetailForm">
-                        <form:content>
-                            <core:Title text="{i18n>invSecRequired}"/>
+                <!-- Tüm SAS Kalemleri Tablosu (Spec: Ekran Düzenleri Satır 22-26) -->
+                <ScrollContainer width="100%" horizontal="true" vertical="false">
+                    <Table
+                        id="invPopupItemsTable"
+                        items="{invDialogModel>/items}"
+                        width="82rem"
+                        noDataText="{i18n>purchaseNoData}">
+                        <columns>
+                            <Column width="4.5rem"><Text text="{i18n>invColKalem}"/></Column>
+                            <Column width="7rem"><Text text="{i18n>colMalzeme}"/></Column>
+                            <Column width="12rem"><Text text="{i18n>invColTanim}"/></Column>
+                            <Column width="5rem" hAlign="End"><Text text="{i18n>colMiktar}"/></Column>
+                            <Column width="8rem" hAlign="End"><Text text="{i18n>colNetTutar}"/></Column>
+                            <Column width="8.5rem"><Text text="{i18n>invLblCostCenter}"/></Column>
+                            <Column width="9rem"><Text text="{i18n>invLblPyp}"/></Column>
+                            <Column width="8.5rem"><Text text="{i18n>invColDkHesabi}"/></Column>
+                            <Column width="8.5rem"><Text text="{i18n>invColIstisnaHesap}"/></Column>
+                            <Column width="7.5rem" hAlign="Center"><Text text="{i18n>invColDagitim}"/></Column>
+                            <Column width="11rem"><Text text="{i18n>invColDurum}"/></Column>
+                        </columns>
+                        <items>
+                            <ColumnListItem
+                                vAlign="Middle"
+                                highlight="{= ${invDialogModel>isValid} ? 'None' : 'Error' }">
+                                <cells>
+                                    <Text text="{invDialogModel>kalemDisplay}" class="sapUiBoldText"/>
+                                    <Text text="{invDialogModel>malzeme}" class="sapUiBoldText"/>
+                                    <VBox>
+                                        <Text text="{invDialogModel>malzemeTanim}" maxLines="2"/>
+                                        <Text
+                                            text="{invDialogModel>ruleHint}"
+                                            visible="{= !!${invDialogModel>ruleHint} }"
+                                            class="sapUiTinyMarginTop"
+                                            maxLines="2"/>
+                                    </VBox>
+                                    <Text text="{invDialogModel>miktar}"/>
+                                    <Text text="{invDialogModel>netTutarFormatted}" class="sapUiBoldText"/>
 
-                            <Label text="{i18n>invLblTaxCode}" required="true"/>
-                            <Input
-                                id="invInputTaxCode"
-                                value="{invDialogModel>/taxCode}"
-                                maxLength="2"
-                                showValueHelp="true"
-                                valueHelpRequest=".onValueHelpRequest"
-                                app:vhType="TaxCode"
-                                valueState="{invDialogModel>/taxCodeState}"
-                                valueStateText="{i18n>invErrTaxCode}"
-                                liveChange=".onInvoiceFieldLiveChange"/>
+                                    <!-- Masraf Yeri (PYP doluysa veya Çoklu Dağıtım varsa kapalı) -->
+                                    <Input
+                                        value="{invDialogModel>masrafYeri}"
+                                        valueLiveUpdate="true"
+                                        maxLength="10"
+                                        showValueHelp="true"
+                                        valueHelpRequest=".onValueHelpRequest"
+                                        app:vhType="CostCenter"
+                                        enabled="{= !${invDialogModel>isMultiDist} &amp;&amp; !${invDialogModel>pyp} }"
+                                        valueState="{= (!${invDialogModel>isMultiDist} &amp;&amp; !${invDialogModel>masrafYeri} &amp;&amp; !${invDialogModel>pyp}) ? 'Error' : 'None' }"
+                                        liveChange=".onInvItemFieldChange"/>
 
-                            <Label text="{i18n>invLblRefId}" required="true"/>
-                            <Input
-                                id="invInputRefId"
-                                value="{invDialogModel>/invoiceRefId}"
-                                maxLength="16"
-                                valueState="{invDialogModel>/refIdState}"
-                                valueStateText="{i18n>invErrRefId}"
-                                liveChange=".onInvoiceFieldLiveChange"/>
+                                    <!-- PYP (Masraf Yeri doluysa veya Çoklu Dağıtım varsa kapalı) -->
+                                    <Input
+                                        value="{invDialogModel>pyp}"
+                                        valueLiveUpdate="true"
+                                        maxLength="24"
+                                        showValueHelp="true"
+                                        valueHelpRequest=".onValueHelpRequest"
+                                        app:vhType="WbsElement"
+                                        enabled="{= !${invDialogModel>isMultiDist} &amp;&amp; (!${invDialogModel>masrafYeri} || !!${invDialogModel>pyp}) }"
+                                        liveChange=".onInvItemFieldChange"/>
 
-                            <core:Title text="{i18n>invSecOptional}"/>
+                                    <!-- DK Hesabı -->
+                                    <Input
+                                        value="{invDialogModel>dkHesabi}"
+                                        valueLiveUpdate="true"
+                                        maxLength="10"
+                                        showValueHelp="true"
+                                        valueHelpRequest=".onValueHelpRequest"
+                                        app:vhType="GLAccount"
+                                        enabled="{= !${invDialogModel>isMultiDist} }"
+                                        valueState="{= (!${invDialogModel>isMultiDist} &amp;&amp; !${invDialogModel>dkHesabi}) ? 'Error' : 'None' }"
+                                        liveChange=".onInvItemFieldChange"/>
 
-                            <Label text="{i18n>invLblCostCenter}"/>
-                            <Input
-                                id="invInputCostCenter"
-                                value="{invDialogModel>/costCenter}"
-                                valueLiveUpdate="true"
-                                maxLength="10"
-                                showValueHelp="true"
-                                valueHelpRequest=".onValueHelpRequest"
-                                app:vhType="CostCenter"
-                                enabled="{= !${invDialogModel>/wbsElement} }"/>
+                                    <!-- İstisna Hesap (70/30 veya Limit > 46.000 TRY ise aktif & zorunlu; değilse pasif) -->
+                                    <Input
+                                        value="{invDialogModel>istisnaHesabi}"
+                                        valueLiveUpdate="true"
+                                        maxLength="10"
+                                        placeholder="{= ${invDialogModel>exceptionEnabled} ? 'Zorunlu (KKEG)' : 'Pasif' }"
+                                        showValueHelp="true"
+                                        valueHelpRequest=".onValueHelpRequest"
+                                        app:vhType="GLAccount"
+                                        enabled="{= ${invDialogModel>exceptionEnabled} &amp;&amp; !${invDialogModel>isMultiDist} }"
+                                        valueState="{= (${invDialogModel>exceptionEnabled} &amp;&amp; !${invDialogModel>isMultiDist} &amp;&amp; !${invDialogModel>istisnaHesabi}) ? 'Error' : 'None' }"
+                                        liveChange=".onInvItemFieldChange"/>
 
-                            <Label text="{i18n>invLblPyp}"/>
-                            <Input
-                                id="invInputPyp"
-                                value="{invDialogModel>/wbsElement}"
-                                valueLiveUpdate="true"
-                                maxLength="24"
-                                showValueHelp="true"
-                                valueHelpRequest=".onValueHelpRequest"
-                                app:vhType="WbsElement"
-                                enabled="{= !${invDialogModel>/costCenter} || !!${invDialogModel>/wbsElement} }"/>
+                                    <!-- Dağıtım Alt Pop-up Butonu -->
+                                    <Button
+                                        text="{= ${invDialogModel>isMultiDist} ? 'Dağıtım (' + ${invDialogModel>distCount} + ')' : 'Dağıtım' }"
+                                        icon="sap-icon://split"
+                                        type="{= ${invDialogModel>isMultiDist} ? 'Emphasized' : 'Default' }"
+                                        press=".onOpenDistributionDialog"/>
 
-                            <Label text="{i18n>invLblGlAccount}"/>
-                            <Input
-                                id="invInputGlAccount"
-                                value="{invDialogModel>/glAccount}"
-                                maxLength="10"
-                                showValueHelp="true"
-                                valueHelpRequest=".onValueHelpRequest"
-                                app:vhType="GLAccount"/>
-                        </form:content>
-                    </form:SimpleForm>
-                </VBox>
+                                    <!-- Durum -->
+                                    <ObjectStatus
+                                        text="{invDialogModel>statusText}"
+                                        state="{invDialogModel>statusState}"
+                                        icon="{= ${invDialogModel>statusState} === 'Error' ? 'sap-icon://error' : (${invDialogModel>statusState} === 'Information' ? 'sap-icon://split' : 'sap-icon://accept') }"/>
+                                </cells>
+                            </ColumnListItem>
+                        </items>
+                    </Table>
+                </ScrollContainer>
             </VBox>
         </content>
         <beginButton>
@@ -111,6 +179,7 @@
                 text="{i18n>invBtnConfirm}"
                 icon="sap-icon://accept"
                 type="Emphasized"
+                enabled="{invDialogModel>/canSubmit}"
                 press=".onConfirmCreateSupplierInvoice"/>
         </beginButton>
         <endButton>

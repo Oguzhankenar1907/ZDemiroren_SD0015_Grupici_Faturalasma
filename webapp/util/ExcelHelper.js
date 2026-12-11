@@ -4,12 +4,11 @@ sap.ui.define([
 ], (Formatters) => {
     "use strict";
 
-    // V3 Excel Upload Şablonu — 18 Kolon (Satış Belge Türü sabit 'ZGRP', Satınalma PYP dahil)
+    // V4 Excel Upload Şablonu — 15 Kolon (Satış Belge Türü sabit 'ZGRP'; Satınalma Grubu='GRU', Masraf Yeri & DK Hesabı default)
     const V3_TEMPLATE_HEADERS = [
         "Grup Id",
         "Kalem",
         "Kaynak şirket",
-        "Satınalma grubu",
         "Hedef Şirket",
         "Satış Organizasyonu",
         "Dağıtım kanalı",
@@ -17,20 +16,16 @@ sap.ui.define([
         "Malzeme",
         "Miktar",
         "Satış Vergi sınıfı",
-        "Satınalma Masraf yeri",
         "Satınalma PYP",
         "Satış Kar merkezi",
-        "Defteri kebir hesabı",
         "Tutar",
         "Para birimi",
         "PYP satış"
     ];
 
-    // Excel'de zorunlu olmayanlar: Satış Belge Türü (kalktı, sabit ZGRP), Satınalma Masraf Yeri, Satış Kâr Merkezi, Defterikebir Hesabı, PYP Satış
-    // Diğer 13 kolon zorunludur (GrupId & KalemNo anahtar kontrolünde, kalan 11 alan aşağıda doğrulanır)
+    // V4 zorunlu metin alanları (Satınalma Grubu, Masraf Yeri ve DK Hesabı Excel'den kaldırıldı)
     const REQUIRED_TEXT_FIELDS = [
         { key: "KaynakSirket", label: "Kaynak Şirket" },
-        { key: "SatinalmaGrubu", label: "Satınalma Grubu" },
         { key: "HedefSirket", label: "Hedef Şirket" },
         { key: "SatisOrg", label: "Satış Organizasyonu" },
         { key: "DagitimKanali", label: "Dağıtım Kanalı" },
@@ -125,7 +120,7 @@ sap.ui.define([
             KaynakSirketTanim: "",
             KaynakUy: getColumnValue(aNormalizedHeaders, aRow, ["KAYNAK_UY", "KAYNAK UY", "KAYNAK URETIM YERI"]),
             Tedarikci: "",
-            SatinalmaGrubu: getColumnValue(aNormalizedHeaders, aRow, ["SATINALMA_GRUBU", "SATINALMA GRUBU"]),
+            SatinalmaGrubu: getColumnValue(aNormalizedHeaders, aRow, ["SATINALMA_GRUBU", "SATINALMA GRUBU"]) || "GRU",
             HedefSirket: getColumnValue(aNormalizedHeaders, aRow, ["HEDEF_SIRKET", "HEDEF SIRKET"]),
             HedefSirketTanim: "",
             HedefUy: getColumnValue(aNormalizedHeaders, aRow, ["HEDEF_UY", "HEDEF UY", "HEDEF URETIM YERI"]),
@@ -263,14 +258,7 @@ sap.ui.define([
             aRowErrors.push(`Zorunlu alan(lar) boş: ${aMissingLabels.join(", ")}`);
         }
 
-        // SAS hesap tayini kuralı: Satınalma Masraf Yeri (K) veya PYP (P) alanlarından en az biri zorunlu
-        const sMasrafYeri = String(oRow.SatinalmaMasrafYeri ?? "").trim();
-        const sSatinalmaPyp = String(oRow.SatinalmaPyp ?? "").trim();
-        const sPyp = String(oRow.Pyp ?? "").trim();
-        if (!sMasrafYeri && !sSatinalmaPyp && !sPyp) {
-            aRowErrors.push("Satınalma Masraf Yeri veya PYP alanlarından en az biri dolu olmalıdır");
-        }
-
+        // V4: Masraf Yeri ve DK Hesabı Excel'den kaldırıldı; ilk SAS backend ZSD0015_T_DEFAA default değerleriyle yaratılır.
         return aRowErrors;
     }
 
@@ -372,7 +360,7 @@ sap.ui.define([
 
             const wb = XLSX.utils.book_new();
             XLSX.utils.book_append_sheet(wb, ws, "Excel Upload Şablonu");
-            XLSX.writeFile(wb, "SD0015_Grupici_Faturalasma_V3_Sablon.xlsx");
+            XLSX.writeFile(wb, "SD0015_Grupici_Faturalasma_V4_Sablon.xlsx");
         },
 
         parseV3Excel(oArrayBuffer) {

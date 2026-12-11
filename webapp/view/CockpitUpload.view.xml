@@ -250,14 +250,13 @@
                         class="stickyLogTable stickyTwoColTable"
                         items="{uploadView>/rows}"
                         sticky="ColumnHeaders"
-                        width="314rem">
+                        width="286rem">
                         <columns>
                             <Column width="5.5rem" styleClass="stickyCol1"><Text text="{i18n>colGrupId}"/></Column>
                             <Column width="5.5rem" styleClass="stickyCol2"><Text text="{i18n>colKalemNo}"/></Column>
                             <Column width="6.5rem"><Text text="{i18n>colKaynakSirket}"/></Column>
                             <Column width="13rem"><Text text="{i18n>colKaynakSirketTanim}"/></Column>
                             <Column width="7.5rem"><Text text="{i18n>colTedarikci}"/></Column>
-                            <Column width="6.5rem"><Text text="{i18n>colSatinalmaGrubu}"/></Column>
                             <Column width="6.5rem"><Text text="{i18n>colHedefSirket}"/></Column>
                             <Column width="13rem"><Text text="{i18n>colHedefSirketTanim}"/></Column>
                             <Column width="7.5rem"><Text text="{i18n>colMusteri}"/></Column>
@@ -273,10 +272,8 @@
                             <Column width="14rem"><Text text="{i18n>colMalzemeTanim}"/></Column>
                             <Column width="6rem" hAlign="End"><Text text="{i18n>colMiktar}"/></Column>
                             <Column width="7rem"><Text text="{i18n>colSatisVergiSinifi}"/></Column>
-                            <Column width="8.5rem"><Text text="{i18n>colSatinalmaMasrafYeri}"/></Column>
                             <Column width="8.5rem"><Text text="{i18n>colSatinalmaPyp}"/></Column>
                             <Column width="8rem"><Text text="{i18n>colSatisKarMerkezi}"/></Column>
-                            <Column width="8rem"><Text text="{i18n>colDefterikebirHesabi}"/></Column>
                             <Column width="7.5rem" hAlign="End"><Text text="{i18n>colTutar}"/></Column>
                             <Column width="5rem"><Text text="{i18n>colParaBirimi}"/></Column>
                             <Column width="8.5rem"><Text text="{i18n>colPypSatis}"/></Column>
@@ -309,12 +306,6 @@
 
                                     <!-- Tedarikçi (SAP'de eşlenir) -->
                                     <Text text="{path: 'uploadView>Tedarikci', formatter: '.formatter.formatDocNumber'}"/>
-
-                                    <!-- Satınalma Grubu (Zorunlu — SAS oluşana kadar düzenlenebilir) -->
-                                    <HBox>
-                                        <Text text="{uploadView>SatinalmaGrubu}" visible="{= !${uploadView>/editMode} || ${uploadView>_isCompleted} }"/>
-                                        <Input value="{uploadView>SatinalmaGrubu}" maxLength="3" showValueHelp="true" valueHelpRequest=".onValueHelpRequest" app:vhType="PurchasingGroup" valueState="{= ${uploadView>SatinalmaGrubu} ? 'None' : 'Error' }" visible="{= ${uploadView>/editMode} &amp;&amp; !${uploadView>_isCompleted} }" width="5.5rem" class="editableCellHighlight"/>
-                                    </HBox>
 
                                     <!-- Hedef Şirket (Zorunlu — SD oluştuysa kilitli) -->
                                     <HBox>
@@ -389,28 +380,16 @@
                                         <Input value="{uploadView>SatisVergiSinifi}" maxLength="4" showValueHelp="true" valueHelpRequest=".onValueHelpRequest" app:vhType="SalesTaxClass" valueState="{= ${uploadView>SatisVergiSinifi} ? 'None' : 'Error' }" visible="{= ${uploadView>/editMode} &amp;&amp; !${uploadView>_isCompleted} &amp;&amp; !${uploadView>_sdLocked} }" width="5.5rem" class="editableCellHighlight"/>
                                     </HBox>
 
-                                    <!-- Satınalma Masraf Yeri (PYP doluysa edite kapalı; PYP boşsa zorunlu) -->
-                                    <HBox>
-                                        <Text text="{uploadView>SatinalmaMasrafYeri}" visible="{= !${uploadView>/editMode} || ${uploadView>_isCompleted} }"/>
-                                        <Input value="{uploadView>SatinalmaMasrafYeri}" valueLiveUpdate="true" maxLength="10" showValueHelp="true" valueHelpRequest=".onValueHelpRequest" app:vhType="CostCenter" enabled="{= !${uploadView>Pyp} &amp;&amp; !${uploadView>SatinalmaPyp} }" valueState="{= (${uploadView>SatinalmaMasrafYeri} || ${uploadView>SatinalmaPyp} || ${uploadView>Pyp}) ? 'None' : 'Error' }" visible="{= ${uploadView>/editMode} &amp;&amp; !${uploadView>_isCompleted} }" width="7.5rem" class="editableCellHighlight"/>
-                                    </HBox>
-
-                                    <!-- Satınalma PYP (MM SAS Hesap Tayini P — Masraf Yeri doluysa edite kapalı) -->
+                                    <!-- Satınalma PYP (Opsiyonel MM SAS Hesap Tayini P) -->
                                     <HBox>
                                         <Text text="{uploadView>SatinalmaPyp}" visible="{= !${uploadView>/editMode} || ${uploadView>_isCompleted} }"/>
-                                        <Input value="{uploadView>SatinalmaPyp}" valueLiveUpdate="true" maxLength="24" showValueHelp="true" valueHelpRequest=".onValueHelpRequest" app:vhType="WbsElement" enabled="{= !${uploadView>SatinalmaMasrafYeri} || !!${uploadView>SatinalmaPyp} }" valueState="{= (${uploadView>SatinalmaMasrafYeri} || ${uploadView>SatinalmaPyp} || ${uploadView>Pyp}) ? 'None' : 'Error' }" visible="{= ${uploadView>/editMode} &amp;&amp; !${uploadView>_isCompleted} }" width="7.5rem" class="editableCellHighlight"/>
+                                        <Input value="{uploadView>SatinalmaPyp}" valueLiveUpdate="true" maxLength="24" showValueHelp="true" valueHelpRequest=".onValueHelpRequest" app:vhType="WbsElement" visible="{= ${uploadView>/editMode} &amp;&amp; !${uploadView>_isCompleted} }" width="7.5rem" class="editableCellHighlight"/>
                                     </HBox>
 
                                     <!-- Satış Kâr Merkezi (Opsiyonel — SD oluştuysa kilitli) -->
                                     <HBox>
                                         <Text text="{uploadView>SatisKarMerkezi}" visible="{= !${uploadView>/editMode} || ${uploadView>_isCompleted} || ${uploadView>_sdLocked} }"/>
                                         <Input value="{uploadView>SatisKarMerkezi}" maxLength="10" showValueHelp="true" valueHelpRequest=".onValueHelpRequest" app:vhType="ProfitCenter" visible="{= ${uploadView>/editMode} &amp;&amp; !${uploadView>_isCompleted} &amp;&amp; !${uploadView>_sdLocked} }" width="7.5rem" class="editableCellHighlight"/>
-                                    </HBox>
-
-                                    <!-- Defterikebir Hesabı (Opsiyonel — SAS oluşana kadar düzenlenebilir) -->
-                                    <HBox>
-                                        <Text text="{uploadView>DefterikebirHesabi}" visible="{= !${uploadView>/editMode} || ${uploadView>_isCompleted} }"/>
-                                        <Input value="{uploadView>DefterikebirHesabi}" maxLength="10" showValueHelp="true" valueHelpRequest=".onValueHelpRequest" app:vhType="GLAccount" visible="{= ${uploadView>/editMode} &amp;&amp; !${uploadView>_isCompleted} }" width="7.5rem" class="editableCellHighlight"/>
                                     </HBox>
 
                                     <!-- Tutar (Zorunlu, > 0 — SD oluştuysa kilitli) -->
@@ -425,10 +404,10 @@
                                         <Input value="{uploadView>ParaBirimi}" maxLength="5" showValueHelp="true" valueHelpRequest=".onValueHelpRequest" app:vhType="Currency" valueState="{= ${uploadView>ParaBirimi} ? 'None' : 'Error' }" visible="{= ${uploadView>/editMode} &amp;&amp; !${uploadView>_isCompleted} &amp;&amp; !${uploadView>_sdLocked} }" width="4.8rem" class="editableCellHighlight"/>
                                     </HBox>
 
-                                    <!-- PYP Satış (Masraf Yeri boşsa zorunlu — SD oluştuysa kilitli) -->
+                                    <!-- PYP Satış (Opsiyonel — SD oluştuysa kilitli) -->
                                     <HBox>
                                         <Text text="{uploadView>Pyp}" visible="{= !${uploadView>/editMode} || ${uploadView>_isCompleted} || ${uploadView>_sdLocked} }"/>
-                                        <Input value="{uploadView>Pyp}" valueLiveUpdate="true" maxLength="24" showValueHelp="true" valueHelpRequest=".onValueHelpRequest" app:vhType="WbsElement" valueState="{= (${uploadView>SatinalmaMasrafYeri} || ${uploadView>SatinalmaPyp} || ${uploadView>Pyp}) ? 'None' : 'Error' }" visible="{= ${uploadView>/editMode} &amp;&amp; !${uploadView>_isCompleted} &amp;&amp; !${uploadView>_sdLocked} }" width="7.5rem" class="editableCellHighlight"/>
+                                        <Input value="{uploadView>Pyp}" valueLiveUpdate="true" maxLength="24" showValueHelp="true" valueHelpRequest=".onValueHelpRequest" app:vhType="WbsElement" visible="{= ${uploadView>/editMode} &amp;&amp; !${uploadView>_isCompleted} &amp;&amp; !${uploadView>_sdLocked} }" width="7.5rem" class="editableCellHighlight"/>
                                     </HBox>
 
                                     <!-- Sonuç Belgeleri -->

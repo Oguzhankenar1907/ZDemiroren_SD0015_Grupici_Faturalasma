@@ -26,6 +26,10 @@
                         key="purchase"
                         icon="sap-icon://supplier"
                         text="{i18n>navPurchaseScreen}"/>
+                    <IconTabFilter
+                        key="settings"
+                        icon="sap-icon://action-settings"
+                        text="{i18n>navSettings}"/>
                 </items>
             </IconTabHeader>
         </HBox>
